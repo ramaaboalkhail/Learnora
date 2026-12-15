@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fff8fc">
+  <meta name="description" content="A gentle, joyful place to learn coding one lesson at a time.">
+  <title>My Coding Learning Journey</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Caveat:wght@500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="theme-overrides.css">
+  <script src="lesson-arabic.js" defer></script>
+  <script src="lessons.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="ambient-background" id="ambientBackground" aria-hidden="true">
+    <span class="gradient-blob blob-pink"></span>
+    <span class="gradient-blob blob-lavender"></span>
+    <span class="gradient-blob blob-peach"></span>
+    <span class="gradient-blob blob-blue"></span>
+    <div class="floating-particles" id="floatingParticles"></div>
+  </div>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="icon-button menu-toggle" id="menuToggle" type="button" aria-label="Open navigation" aria-expanded="false"><span class="hamburger">☰</span></button>
+      <a class="brand-mark" href="#/home" aria-label="My Coding Learning Journey home"><span>✿</span></a>
+      <div class="brand-copy"><a href="#/home" class="brand-title">My Coding Learning Journey</a><p>Learn, Explore, Practice, and Create Something Amazing.</p></div>
+      <label class="search-box"><span aria-hidden="true">⌕</span><input id="lessonSearch" type="search" placeholder="Search lessons..." aria-label="Search lessons"><kbd>⌘ K</kbd></label>
+      <div class="search-results" id="searchResults" hidden></div>
+      <nav class="header-actions" aria-label="Main navigation">
+        <button class="text-button home-button" data-view="home" type="button">⌂ <span>Home</span></button>
+        <button class="button button-gradient header-editor" data-view="editor" type="button">✧ <span>Live Editor</span></button>
+        <button class="language-toggle" id="globalLanguageToggle" type="button">EN | عربي</button>
+        <button class="icon-button notification-button" type="button" aria-label="Notifications" title="You're all caught up!">♧<i></i></button>
+        <button class="icon-button" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Toggle theme">☾</button>
+        <button class="icon-button" id="muteToggle" type="button" aria-label="Mute sound" title="Mute sound">♫</button>
+      </nav>
+    </header>
+
+    <div class="workspace">
+      <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+      <aside class="sidebar" id="sidebar" aria-label="Learning navigation">
+        <div class="welcome-card glass-card">
+          <div class="welcome-top"><div class="avatar">MC</div><div><span class="eyebrow">YOUR LITTLE CORNER</span><h2>Welcome! <span>🌷</span></h2></div></div>
+          <p>Every small step is a big win.</p>
+          <div class="progress-caption"><span>Journey progress</span><strong id="overallPercent">5%</strong></div>
+          <div class="progress-track"><span id="overallProgress"></span></div>
+          <small id="overallCount">2 of 38 lessons completed</small>
+        </div>
+
+        <div class="sidebar-section"><p class="section-label">OVERVIEW</p>
+          <button class="nav-item active" data-view="home" type="button"><span>⌂</span> Home Dashboard</button>
+          <button class="nav-item" data-view="editor" type="button"><span>⌘</span> Live Code Playground <span class="nav-sparkle">✦</span></button>
+        </div>
+        <div class="sidebar-section paths-navigation"><div class="section-heading"><p class="section-label">LEARNING PATHS</p><span>✧</span></div><div id="pathNavigation"></div></div>
+        <div class="sidebar-note"><span>✨</span><p>Take it one line at a time. You're doing lovely!</p></div>
+        <div class="sidebar-footer"><span class="tiny-flower">✿</span> Made with curiosity &amp; a little magic</div>
+      </aside>
+
+      <main class="main-content">
+        <nav class="history-controls" id="historyControls" aria-label="Page history" hidden>
+          <button type="button" class="history-pill" id="historyBack"><span class="history-arrow back-arrow" aria-hidden="true">←</span><span>Back | رجوع</span></button>
+          <button type="button" class="history-pill" id="historyForward"><span>Forward | قدّام</span><span class="history-arrow forward-arrow" aria-hidden="true">→</span></button>
+        </nav>
+        <section class="page-view active" id="homeView" aria-labelledby="heroTitle">
+          <div class="hero-card glass-card">
+            <div class="hero-decoration decoration-one">✿</div><div class="hero-decoration decoration-two">✧</div><div class="hero-decoration decoration-three">❀</div>
+            <div class="hero-content">
+              <div class="masterclass-badge"><span>✦</span> BEGINNER TO FULL-STACK MASTERCLASS</div>
+              <h1 id="heroTitle">Welcome to <span>My Coding<br class="desktop-break"> Learning Journey</span></h1>
+              <p class="hero-description">A cozy little space to turn your curiosity into beautiful things on the web. Let's learn, create, and grow together! <span>🌸</span></p>
+              <blockquote class="quote-card"><span class="quote-mark">“</span><p>Every master coder was once a beginner staring at an empty file. Breathe gently, take one concept at a time, and watch your creative dreams flourish line by line.</p><span class="quote-sparkle">✧</span></blockquote>
+              <div class="hero-actions"><button class="button button-gradient" id="startLesson" type="button">Start First Lesson <span>→</span></button><button class="button button-soft" data-view="editor" type="button"><span>⌘</span> Open Code Editor</button><button class="button button-quiet" id="explorePaths" type="button">Explore Paths <span>↓</span></button></div>
+            </div>
+            <div class="hero-art" aria-hidden="true"><div class="art-halo"></div><div class="art-flower flower-back">✿</div><div class="art-window"><div class="window-bar"><i></i><i></i><i></i><span>my-dreams.html</span></div><div class="code-lines"><span><b>&lt;hello&gt;</b></span><span class="indent"><em>dream</em> = <strong>"anything is possible"</strong></span><span class="indent"><b>&lt;create /&gt;</b></span><span><b>&lt;/hello&gt;</b></span><span class="cursor-line">▍</span></div></div><div class="art-flower flower-front">🌼</div><div class="art-star star-one">✦</div><div class="art-star star-two">✧</div><div class="art-heart">♡</div></div>
+          </div>
+
+          <section class="learning-section" id="learningPaths" aria-labelledby="pathsTitle">
+            <div class="section-title-row"><div><span class="eyebrow">PICK YOUR NEXT ADVENTURE</span><h2 id="pathsTitle">Choose Your Learning Path <span>🌱</span></h2><p>Start anywhere. Every path brings a new superpower!</p></div><button class="view-all" id="viewAllPaths" type="button">View all lessons <span>→</span></button></div>
+            <div class="path-cards" id="pathCards"></div>
+          </section>
+          <footer class="page-footer">Keep blooming, one line at a time <span>✿</span></footer>
+        </section>
+
+        <section class="page-view editor-view" id="editorView" aria-labelledby="editorTitle" hidden>
+          <div class="editor-heading"><div><span class="masterclass-badge"><span>✧</span> YOUR CREATIVE STUDIO</span><h1 id="editorTitle">Live Code <span>Playground</span></h1><p>Make something wonderful. Your preview updates as you type! 🌷</p></div><button class="button button-soft" id="resetEditor" type="button">↺ Reset example</button></div>
+          <div class="playground-card glass-card">
+            <div class="playground-toolbar"><div class="toolbar-dots"><i></i><i></i><i></i></div><span>Untitled with a little magic</span><button id="refreshPreview" class="refresh-button" type="button">↻ Run preview</button></div>
+            <div class="editor-grid">
+              <div class="code-editors">
+                <label class="editor-panel html-panel"><span class="editor-label"><b class="lang-dot html-dot"></b> HTML</span><textarea id="htmlCode" spellcheck="false" aria-label="HTML code"></textarea></label>
+                <label class="editor-panel css-panel"><span class="editor-label"><b class="lang-dot css-dot"></b> CSS</span><textarea id="cssCode" spellcheck="false" aria-label="CSS code"></textarea></label>
+                <label class="editor-panel js-panel"><span class="editor-label"><b class="lang-dot js-dot"></b> JavaScript</span><textarea id="jsCode" spellcheck="false" aria-label="JavaScript code"></textarea></label>
+              </div>
+              <div class="preview-panel"><div class="preview-label"><span><b class="lang-dot preview-dot"></b> LIVE PREVIEW</span><span class="preview-status"><i></i> Ready</span></div><iframe id="livePreview" title="Live code preview" sandbox="allow-scripts"></iframe><div class="preview-error" id="previewError" role="alert" hidden></div></div>
+            </div>
+          </div>
+          <p class="editor-tip"><span>💡</span> Try changing the heading in the HTML panel or the colors in CSS. Have fun experimenting!</p>
+        </section>
+        <section class="page-view dynamic-view" id="dynamicView" aria-live="polite" hidden></section>
+      </main>
+    </div>
+  </div>
+  <output class="toast" id="toast" aria-live="polite"></output>
+</body>
+</html>
