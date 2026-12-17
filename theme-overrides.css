@@ -479,3 +479,204 @@ body.dark-theme {
   .preview-panel { min-height: 440px; }
   .preview-panel iframe#livePreview { min-height: 400px; }
 }
+
+/* RTL layout — direction-specific placement, independent of document flow. */
+html[dir="rtl"] body,
+html[dir="rtl"] .app-shell { direction: rtl; }
+html[dir="rtl"] .topbar {
+  direction: rtl;
+  display: grid;
+  grid-template-columns:42px max-content minmax(180px,245px) minmax(0,1fr);
+  align-items:center;
+  gap:14px;
+  height:var(--topbar-height);
+  padding-inline:29px;
+  overflow:visible;
+}
+html[dir="rtl"] .menu-toggle { display:none; }
+html[dir="rtl"] .brand-mark { grid-column:1; justify-self:center; }
+html[dir="rtl"] .brand-copy { grid-column:2; min-width:220px; text-align:right; }
+html[dir="rtl"] .search-box { grid-column:3; width:min(245px,20vw); margin-inline:0; direction:rtl; }
+html[dir="rtl"] .header-actions {
+  grid-column:4;
+  justify-self:start;
+  direction:rtl;
+  flex-wrap:nowrap;
+  gap:8px;
+  min-width:0;
+}
+html[dir="rtl"] .header-actions>* { flex:0 0 auto; }
+html[dir="rtl"] .search-results { right:auto; left:350px; }
+html[dir="rtl"] .workspace {
+  direction:rtl;
+  display:grid;
+  grid-template-columns:var(--sidebar-width) minmax(0,1fr);
+  align-items:stretch;
+  min-height:calc(100vh - var(--topbar-height));
+  overflow-x:clip;
+}
+html[dir="rtl"] .sidebar {
+  grid-column:1;
+  grid-row:1;
+  width:var(--sidebar-width);
+  min-width:0;
+  max-width:100%;
+  border-inline-start:0;
+  border-inline-end:1px solid #efcbdc;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  direction:rtl;
+  text-align:right;
+}
+html[dir="rtl"] .main-content {
+  grid-column:2;
+  grid-row:1;
+  width:100%;
+  max-width:none;
+  min-width:0;
+  direction:rtl;
+  text-align:right;
+  margin:0;
+}
+html[dir="rtl"] .welcome-top,
+html[dir="rtl"] .path-nav-heading,
+html[dir="rtl"] .nav-item,
+html[dir="rtl"] .section-heading,
+html[dir="rtl"] .sidebar-note,
+html[dir="rtl"] .lesson-item,
+html[dir="rtl"] .catalog-lesson { direction:rtl; text-align:right; }
+html[dir="rtl"] .nav-sparkle { margin-inline-start:auto; margin-inline-end:0; }
+html[dir="rtl"] .section-heading>span { margin-inline:0 9px; }
+html[dir="rtl"] .lesson-list { padding-inline:17px 0; }
+html[dir="rtl"] .progress-track,
+html[dir="rtl"] .card-progress,
+html[dir="rtl"] .path-overview-progress .progress-track { direction:rtl; }
+html[dir="rtl"] .progress-track>span,
+html[dir="rtl"] .card-progress>span { margin-inline-start:0; margin-inline-end:auto; background:linear-gradient(270deg,#eb91b8,#ac95ed); }
+html[dir="rtl"] .path-counter { min-width:max-content; white-space:nowrap; }
+html[dir="rtl"] .hero-card {
+  direction:rtl;
+  display:grid;
+  grid-template-columns:minmax(0,61%) minmax(280px,39%);
+  align-items:center;
+  gap:18px;
+  overflow:hidden;
+}
+html[dir="rtl"] .hero-content {
+  grid-column:1;
+  grid-row:1;
+  width:auto;
+  max-width:700px;
+  text-align:right;
+  direction:rtl;
+  z-index:3;
+}
+html[dir="rtl"] .hero-art {
+  grid-column:2;
+  grid-row:1;
+  position:relative;
+  inset:auto;
+  width:100%;
+  max-width:420px;
+  height:280px;
+  justify-self:end;
+  transform:none;
+  z-index:2;
+}
+html[dir="rtl"] .art-window { left:auto; right:8%; }
+html[dir="rtl"] .hero-actions,
+html[dir="rtl"] .quote-card,
+html[dir="rtl"] .section-title-row,
+html[dir="rtl"] .editor-heading { direction:rtl; }
+html[dir="rtl"] .hero-description { text-align:right; }
+html[dir="rtl"] .masterclass-badge { margin-inline-start:0; }
+html[dir="rtl"] .history-controls { direction:rtl; justify-content:flex-start; }
+html[dir="rtl"] .back-arrow,
+html[dir="rtl"] .forward-arrow { transform:rotate(180deg); }
+html[dir="rtl"] .lesson-layout { direction:rtl; grid-template-columns:minmax(0,1fr) 275px; }
+html[dir="rtl"] .lesson-main-column { grid-column:1; }
+html[dir="rtl"] .lesson-aside { grid-column:2; }
+html[dir="rtl"] .lesson-code-card pre,
+html[dir="rtl"] .lesson-code-card pre code,
+html[dir="rtl"] .editor-panel textarea,
+html[dir="rtl"] textarea[id$="Code"] { direction:ltr; text-align:left; unicode-bidi:plaintext; }
+html[dir="rtl"] .lesson-code-toolbar,
+html[dir="rtl"] .bilingual-layout,
+html[dir="rtl"] .quiz-options,
+html[dir="rtl"] .editor-grid { direction:ltr; }
+html[dir="rtl"] .arabic-panel,
+html[dir="rtl"] .quiz-option-ar,
+html[dir="rtl"] .quiz-feedback [lang="ar"] { direction:rtl; text-align:right; }
+html[dir="rtl"] .chevron,
+html[dir="rtl"] .catalog-arrow,
+html[dir="rtl"] .view-all span { transform:scaleX(-1); }
+
+@media (max-width:1180px) {
+  html[dir="rtl"] .topbar { grid-template-columns:42px max-content minmax(170px,210px) minmax(0,1fr); padding-inline:18px; gap:10px; }
+  html[dir="rtl"] .brand-copy { min-width:195px; }
+  html[dir="rtl"] .workspace { grid-template-columns:245px minmax(0,1fr); }
+  html[dir="rtl"] .sidebar { width:245px; }
+  html[dir="rtl"] .hero-card { grid-template-columns:minmax(0,58%) minmax(240px,42%); }
+  html[dir="rtl"] .header-actions { gap:3px; }
+  html[dir="rtl"] .header-actions .text-button,
+  html[dir="rtl"] .header-actions .header-editor { padding-inline:7px; }
+}
+
+@media (max-width:850px) {
+  html[dir="rtl"] .topbar { height:var(--topbar-height); grid-template-columns:42px max-content minmax(140px,1fr) minmax(0,1fr); }
+  html[dir="rtl"] .workspace { grid-template-columns:var(--sidebar-width) minmax(0,1fr); }
+  html[dir="rtl"] .menu-toggle { display:grid; grid-column:1; grid-row:1; }
+  html[dir="rtl"] .brand-mark { grid-column:2; }
+  html[dir="rtl"] .brand-copy { grid-column:3; min-width:0; }
+  html[dir="rtl"] .search-box { grid-column:4; width:100%; }
+  html[dir="rtl"] .header-actions { position:absolute; inset-inline:10px 10px; bottom:4px; height:38px; }
+  html[dir="rtl"] .sidebar {
+    position:fixed;
+    z-index:44;
+    inset-block-start:var(--topbar-height);
+    inset-inline-end:0;
+    height:calc(100vh - var(--topbar-height));
+    transform:translateX(105%);
+  }
+  html[dir="rtl"].sidebar-open .sidebar { transform:translateX(0); }
+  html[dir="rtl"] .main-content { grid-column:1/-1; }
+  html[dir="rtl"] .lesson-layout { grid-template-columns:minmax(0,1fr) 235px; }
+}
+
+@media (max-width:700px) {
+  html[dir="rtl"] .topbar {
+    height:auto;
+    min-height:116px;
+    grid-template-columns:42px minmax(0,1fr);
+    grid-template-rows:54px 54px;
+    align-items:center;
+    gap:4px 8px;
+    padding-block:6px;
+  }
+  html[dir="rtl"] .menu-toggle { grid-column:1; grid-row:1; }
+  html[dir="rtl"] .brand-mark { grid-column:2; grid-row:1; justify-self:start; }
+  html[dir="rtl"] .brand-copy { grid-column:2; grid-row:1; justify-self:start; margin-inline-start:54px; }
+  html[dir="rtl"] .brand-copy p { display:none; }
+  html[dir="rtl"] .search-box { grid-column:1/-1; grid-row:2; width:min(58vw,260px); justify-self:start; }
+  html[dir="rtl"] .header-actions { position:static; grid-column:1/-1; grid-row:2; justify-self:end; max-width:42vw; justify-content:flex-start; flex-wrap:nowrap; }
+  html[dir="rtl"] .header-actions .home-button,
+  html[dir="rtl"] .header-actions .header-editor { display:none; }
+  html[dir="rtl"] .header-actions .icon-button { width:34px; height:34px; }
+  html[dir="rtl"] .workspace { grid-template-columns:minmax(0,1fr); min-height:calc(100vh - 116px); }
+  html[dir="rtl"] .main-content { grid-column:1; padding-inline:12px; }
+  html[dir="rtl"] .sidebar { width:min(280px,88vw); }
+  html[dir="rtl"] .hero-card { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; gap:12px; padding:24px 18px; }
+  html[dir="rtl"] .hero-content { grid-column:1; grid-row:1; width:100%; }
+  html[dir="rtl"] .hero-art { display:block; grid-column:1; grid-row:2; width:min(320px,100%); height:220px; justify-self:center; }
+  html[dir="rtl"] .art-window { top:44px; height:132px; }
+  html[dir="rtl"] .hero-card h1 { font-size:clamp(27px,9vw,36px); }
+  html[dir="rtl"] .lesson-layout { grid-template-columns:minmax(0,1fr); }
+  html[dir="rtl"] .lesson-main-column { grid-column:1; }
+  html[dir="rtl"] .lesson-aside { grid-column:1; grid-row:1; position:static; }
+  html[dir="rtl"] .catalog-lessons,
+  html[dir="rtl"] .path-cards,
+  html[dir="rtl"] .editor-grid { grid-template-columns:minmax(0,1fr); }
+  html[dir="rtl"] .editor-grid { direction:ltr; }
+  html[dir="rtl"] .lesson-pagination { direction:rtl; }
+  html[dir="rtl"] .search-results { position:fixed; inset-inline:10px; inset-block-start:116px; width:auto; }
+}

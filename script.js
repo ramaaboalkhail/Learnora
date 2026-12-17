@@ -60,6 +60,11 @@
     document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
     document.body.dir = isArabic ? 'rtl' : 'ltr';
     document.body.classList.toggle('site-rtl', isArabic);
+    document.querySelectorAll('pre, textarea, .lesson-code-card pre, .editor-panel textarea').forEach((element) => {
+      element.setAttribute('dir', 'ltr');
+      element.style.direction = 'ltr';
+      element.style.textAlign = 'left';
+    });
     const toggle = document.getElementById('globalLanguageToggle');
     if (toggle) {
       toggle.textContent = isArabic ? 'عربي | EN' : 'EN | عربي';
