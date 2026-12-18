@@ -12,8 +12,17 @@
   const lessonLibrary = window.CODING_LESSONS || [];
   const interfaceLanguageKey = 'codingJourney.interfaceLanguage';
   const lessonLanguageKey = 'codingJourney.lessonLanguage';
+  const editorUnlockKey = 'codingJourney.editorUnlocks';
   let interfaceLanguage = localStorage.getItem(interfaceLanguageKey) === 'ar' ? 'ar' : 'en';
   let lessonLanguage = ['en','ar','both'].includes(localStorage.getItem(lessonLanguageKey)) ? localStorage.getItem(lessonLanguageKey) : 'both';
+  let editorUnlocks = { css: false, js: false };
+  try {
+    const savedEditorUnlocks = JSON.parse(localStorage.getItem(editorUnlockKey));
+    if (savedEditorUnlocks && typeof savedEditorUnlocks === 'object') {
+      editorUnlocks.css = savedEditorUnlocks.css === true;
+      editorUnlocks.js = savedEditorUnlocks.js === true;
+    }
+  } catch (error) { /* Storage may be disabled. */ }
   const dynamicView = document.getElementById('dynamicView');
   const STORAGE = { progress: 'codingJourney.progress', theme: 'codingJourney.theme', muted: 'codingJourney.muted' };
   const starterProgress = ['html-0', 'html-1'];
@@ -103,12 +112,24 @@
     document.querySelector('.section-title-row p').textContent = isArabic ? 'ابدأ من أي مكان، فكل مسار يمنحك مهارة جديدة!' : 'Start anywhere. Every path brings a new superpower!';
     document.querySelector('#viewAllPaths').innerHTML = isArabic ? 'كل الدروس <span>←</span>' : 'View all lessons <span>→</span>';
     document.querySelector('.editor-heading>div>p').textContent = isArabic ? 'اصنع شيئاً جميلاً. ستتحدث المعاينة أثناء الكتابة! 🌷' : 'Make something wonderful. Your preview updates as you type! 🌷';
-    document.querySelector('#resetEditor').textContent = isArabic ? '↺ إعادة المثال' : '↺ Reset example';
-    document.querySelector('#refreshPreview').textContent = isArabic ? '↻ شغّل المعاينة' : '↻ Run preview';
-    document.querySelector('.editor-tip').innerHTML = isArabic ? '<span>💡</span> جرّب تغيير العنوان في HTML أو الألوان في CSS. استمتع بالتجربة!' : '<span>💡</span> Try changing the heading in the HTML panel or the colors in CSS. Have fun experimenting!';
-    document.querySelector('.playground-toolbar>span').textContent = isArabic ? 'مشروعك الإبداعي' : 'Untitled with a little magic';
-    document.querySelector('.preview-label>span:first-child').innerHTML = '<b class="lang-dot preview-dot"></b> ' + (isArabic ? 'معاينة مباشرة' : 'LIVE PREVIEW');
-    document.querySelector('.preview-status').innerHTML = `<i></i> ${isArabic ? 'جاهز' : 'Ready'}`;
+    const resetEditorButton = document.querySelector('#resetEditor');
+    if (resetEditorButton) resetEditorButton.textContent = isArabic ? '↺ إعادة المثال' : '↺ Reset example';
+    const refreshPreviewButton = document.querySelector('#refreshPreview');
+    if (refreshPreviewButton) refreshPreviewButton.textContent = isArabic ? '↻ شغّل المعاينة' : '↻ Run preview';
+    const editorTip = document.querySelector('.editor-tip');
+    if (editorTip) editorTip.innerHTML = isArabic ? '<span>💡</span> جرّب تغيير العنوان في HTML أو الألوان في CSS. استمتع بالتجربة!' : '<span>💡</span> Try changing the heading in the HTML panel or the colors in CSS. Have fun experimenting!';
+    const focusButton = document.querySelector('#playgroundFocus');
+    if (focusButton) focusButton.textContent = isArabic ? '◉ وضع التركيز' : '◉ Focus mode';
+    const layoutButton = document.querySelector('#playgroundLayout');
+    if (layoutButton) layoutButton.textContent = isArabic ? '◫ التخطيط' : '◫ Layout';
+    const fullscreenButton = document.querySelector('#fullscreenEditor');
+    if (fullscreenButton) fullscreenButton.textContent = isArabic ? '⛶ ملء الشاشة' : '⛶ Fullscreen';
+    const playgroundToolbarTitle = document.querySelector('.playground-toolbar>span');
+    if (playgroundToolbarTitle) playgroundToolbarTitle.textContent = isArabic ? 'مشروعك الإبداعي' : 'Untitled with a little magic';
+    const previewLabel = document.querySelector('.preview-label>span:first-child');
+    if (previewLabel) previewLabel.innerHTML = '<b class="lang-dot preview-dot"></b> ' + (isArabic ? 'معاينة مباشرة' : 'LIVE PREVIEW');
+    const previewStatus = document.querySelector('.preview-status');
+    if (previewStatus) previewStatus.innerHTML = `<i></i> ${isArabic ? 'جاهز' : 'Ready'}`;
     try { localStorage.setItem(interfaceLanguageKey, interfaceLanguage); } catch (error) { /* Storage may be disabled. */ }
     if (shouldRender) {
       const openPaths = [...document.querySelectorAll('[data-path-nav].open')].map((node) => node.dataset.pathNav);
@@ -121,6 +142,9 @@
       });
       filterLessons(elements.search.value);
       renderRoute();
+      if (location.hash.replace(/^#\/?/, '').split('/')[0] === 'playground') {
+        requestAnimationFrame(() => updatePreview());
+      }
     }
   }
 
@@ -144,7 +168,11 @@
     elements.pathCards.innerHTML = paths.map((path) => {
       const count = getCompletedInPath(path);
       const percent = Math.round((count / path.lessons.length) * 100);
-      return `<article class="path-card" tabindex="0" role="button" aria-label="${isArabic ? 'استكشف مسار' : 'Explore'} ${path.titleAr} ${isArabic ? 'التعليمي' : 'learning path'}" data-path-card="${path.id}" style="--path-tint:${path.tint}"><div class="path-card-top"><span class="path-card-icon">${path.icon}</span><span class="level-badge">${isArabic ? path.id === 'vue' ? 'الخطوة التالية' : 'مبتدئ' : path.level}</span></div><h3>${isArabic ? path.titleAr : path.title}</h3><p class="path-card-description">${isArabic ? path.descriptionAr : path.description}</p><div class="card-progress-meta"><span>${isArabic ? `${count} من ${path.lessons.length} درس` : `${count} of ${path.lessons.length} lessons`}</span><strong>${percent}%</strong></div><div class="card-progress"><span style="width:${percent}%"></span></div></article>`;
+      const range = pathLevelRange(path.id);
+      const rangeText = range.min === range.max
+        ? levelLabel(range.min, isArabic)
+        : `${levelLabel(range.min, isArabic)} ← ${levelLabel(range.max, isArabic)}`;
+      return `<article class="path-card" tabindex="0" role="button" aria-label="${isArabic ? 'استكشف مسار' : 'Explore'} ${path.titleAr} ${isArabic ? 'التعليمي' : 'learning path'}" data-path-card="${path.id}" style="--path-tint:${path.tint}"><div class="path-card-top"><span class="path-card-icon">${path.icon}</span><span class="level-badge">${rangeText}</span></div><h3>${isArabic ? path.titleAr : path.title}</h3><p class="path-card-description">${isArabic ? path.descriptionAr : path.description}</p><div class="card-progress-meta"><span>${isArabic ? `${count} من ${path.lessons.length} درس` : `${count} of ${path.lessons.length} lessons`}</span><strong>${percent}%</strong></div><div class="card-progress"><span style="width:${percent}%"></span></div></article>`;
     }).join('');
   }
 
@@ -173,6 +201,165 @@
 
   function escapeHTML(value) {
     return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  }
+
+  const lessonEditorState = new Map();
+  const lessonEditorDirty = new Set();
+  const lessonEditorTimers = new Map();
+  let lessonEditorRunId = 0;
+  let lastCssUnlocked = false;
+  let lastJsUnlocked = false;
+
+  function completedLessonsInPath(pathId) {
+    const pathLessons = lessonLibrary.filter((item) => item.path === pathId);
+    return pathLessons.filter((item) => {
+      const index = pathLessons.findIndex((candidate) => candidate.id === item.id);
+      return completedLessons.has(`${pathId}-${index}`);
+    });
+  }
+
+  function gardenBaseHtml() {
+    return '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>My Garden</title>\n</head>\n<body>\n      <header><h1 id="garden-title">My Garden</h1></header>\n  <main id="garden-main">\n    <p>Welcome to my growing garden.</p>\n  </main>\n  <footer>Made with curiosity</footer>\n</body>\n</html>';
+  }
+
+  function markedNewComment(language, isArabic) {
+    if (language === 'css') return `/* NEW in this lesson | جديد بهذا الدرس */`;
+    if (language === 'js') return `// NEW in this lesson | جديد بهذا الدرس`;
+    return `<!-- NEW in this lesson | جديد بهذا الدرس -->`;
+  }
+
+  function insertInMain(html, piece, markNew = false) {
+    if (!piece) return html;
+    const h1Match = piece.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+    if (h1Match) {
+      const replacement = `<h1 id="garden-title">${h1Match[1].trim()}</h1>`;
+      if (/<h1[^>]*>[\s\S]*?<\/h1>/i.test(html)) {
+        html = html.replace(/<h1[^>]*>[\s\S]*?<\/h1>/i, replacement);
+      } else if (html.includes('</main>')) {
+        html = html.replace('</main>', `  ${replacement}\n</main>`);
+      }
+      const withoutH1 = piece.replace(/<h1[^>]*>[\s\S]*?<\/h1>\s*/i, '');
+      piece = withoutH1.trim();
+      if (!piece) return html;
+    }
+    const insertion = `${markNew ? `  ${markedNewComment('html', false)}\n` : ''}  ${piece}\n`;
+    return html.includes('</main>')
+      ? html.replace('</main>', `${insertion}</main>`)
+      : `${html}\n${piece}`;
+  }
+
+  function buildCumulativeLessonEditorState(lesson) {
+    const state = { html: '', css: '', js: '' };
+    if (lesson.path === 'html') {
+      let html = gardenBaseHtml();
+      const htmlPieces = completedLessonsInPath('html');
+      const currentIndex = lessonLibrary.filter((item) => item.path === 'html').findIndex((item) => item.id === lesson.id);
+      htmlPieces.forEach((item) => {
+        if (item.id === lesson.id) return;
+        const piece = item.editorPieces?.html?.code;
+        if (piece) html = insertInMain(html, piece);
+      });
+      const currentPiece = lesson.editorPieces?.html?.code;
+      if (currentPiece) html = insertInMain(html, currentPiece, true);
+      state.html = html;
+      return state;
+    }
+
+    if (lesson.path === 'css') {
+      let html = gardenBaseHtml();
+      const completedHtml = completedLessonsInPath('html');
+      completedHtml.forEach((item) => {
+        const piece = item.editorPieces?.html?.code;
+        if (piece) html = insertInMain(html, piece);
+      });
+      const cssPieces = [];
+      completedLessonsInPath('css').forEach((item) => {
+        if (item.id === lesson.id) return;
+        if (item.editorPieces?.css?.code) cssPieces.push(item.editorPieces.css.code);
+      });
+      const currentPiece = lesson.editorPieces?.css?.code;
+      if (currentPiece) cssPieces.push(`${markedNewComment('css', false)}\n${currentPiece}`);
+      state.html = html;
+      state.css = cssPieces.join('\n\n');
+      return state;
+    }
+
+    if (lesson.path === 'javascript') {
+      let html = gardenBaseHtml();
+      completedLessonsInPath('html').forEach((item) => {
+        const piece = item.editorPieces?.html?.code;
+        if (piece) html = insertInMain(html, piece);
+      });
+      const cssPieces = [];
+      completedLessonsInPath('css').forEach((item) => {
+        if (item.editorPieces?.css?.code) cssPieces.push(item.editorPieces.css.code);
+      });
+      const jsPieces = [];
+      completedLessonsInPath('javascript').forEach((item) => {
+        if (item.id === lesson.id) return;
+        if (item.editorPieces?.js?.code) jsPieces.push(item.editorPieces.js.code);
+      });
+      const currentPiece = lesson.editorPieces?.js?.code;
+      if (currentPiece) jsPieces.push(`${markedNewComment('js', false)}\n${currentPiece}`);
+      state.html = html;
+      state.css = cssPieces.join('\n\n');
+      state.js = jsPieces.join('\n\n');
+      return state;
+    }
+
+    state.html = gardenBaseHtml().replace('</main>', '  <main id="app">\n    <h1>My Vue Garden</h1>\n  </main>'.replace('<main id="app">','').replace('</main>','') + '\n</main>');
+    const vuePieces = [];
+    completedLessonsInPath('vue').forEach((item) => {
+      if (item.id === lesson.id) return;
+      if (item.editorPieces?.vue?.code) vuePieces.push(item.editorPieces.vue.code);
+    });
+    if (lesson.editorPieces?.vue?.code) vuePieces.push(`${markedNewComment('html', false)}\n${lesson.editorPieces.vue.code}`);
+    state.html = `<!-- Small Vue app progress | تقدم تطبيق Vue الصغير -->\n${vuePieces.join('\n\n')}`;
+    return state;
+  }
+
+  function getOriginalLessonEditorState(lesson) {
+    return buildCumulativeLessonEditorState(lesson);
+  }
+
+  function getLessonEditorState(lesson) {
+    if (!lessonEditorState.has(lesson.id) || !lessonEditorDirty.has(lesson.id)) {
+      lessonEditorState.set(lesson.id, getOriginalLessonEditorState(lesson));
+    }
+    return lessonEditorState.get(lesson.id);
+  }
+
+  function resetLessonEditorState(lesson) {
+    lessonEditorState.set(lesson.id, getOriginalLessonEditorState(lesson));
+    lessonEditorDirty.delete(lesson.id);
+  }
+
+  function areAllLessonsComplete(pathId) {
+    const path = paths.find((item) => item.id === pathId);
+    return Boolean(path && path.lessons.every((_, index) => completedLessons.has(`${pathId}-${index}`)));
+  }
+
+  function getLessonEditorUnlocks() {
+    if (areAllLessonsComplete('html') && !editorUnlocks.css) editorUnlocks.css = true;
+    if (areAllLessonsComplete('css') && !editorUnlocks.js) editorUnlocks.js = true;
+    try { localStorage.setItem(editorUnlockKey, JSON.stringify(editorUnlocks)); } catch (error) { /* Storage may be disabled. */ }
+    return { html: true, css: editorUnlocks.css, js: editorUnlocks.js };
+  }
+
+  function celebrateUnlock(isCss) {
+    playSound('success');
+    showToast(interfaceLanguage === 'ar'
+      ? (isCss ? 'رائع! تم فتح محرر CSS الآن. ✨' : 'رائع! تم فتح محرر JavaScript الآن. ✨')
+      : (isCss ? 'Great! The CSS editor is now unlocked. ✨' : 'Great! The JavaScript editor is now unlocked. ✨'));
+  }
+
+  function checkLessonEditorUnlocks(celebrate = true) {
+    const unlocks = getLessonEditorUnlocks();
+    if (celebrate && unlocks.css && !lastCssUnlocked) celebrateUnlock(true);
+    if (celebrate && unlocks.js && !lastJsUnlocked) celebrateUnlock(false);
+    lastCssUnlocked = unlocks.css;
+    lastJsUnlocked = unlocks.js;
+    return unlocks;
   }
 
   function normalizeSearch(value) {
@@ -317,12 +504,41 @@
   function lessonCard(lesson) {
     const isArabic = interfaceLanguage === 'ar';
     const complete = completedLessons.has(lessonKey(lesson));
-    return `<button type="button" class="catalog-lesson ${complete ? 'is-complete' : ''}" data-open-lesson="${lesson.id}"><span class="catalog-lesson-number">${String(Number(lesson.id.split('-').at(-1))).padStart(2,'0')}</span><span class="catalog-lesson-copy"><strong>${escapeHTML(isArabic ? lesson.titleAr : lesson.title)}</strong><small>${isArabic ? '١٠ دقائق · مبتدئ' : `${lesson.estimatedTime} · ${lesson.level}`}</small></span><span class="completed-badge" ${complete ? '' : 'hidden'}>✓ ${isArabic ? 'مكتمل' : 'Complete'}</span><span class="catalog-arrow">${isArabic ? '←' : '→'}</span></button>`;
+    const arabicTime = lesson.estimatedTime.replace('10','١٠').replace('15','١٥').replace('20','٢٠').replace('25','٢٥').replace('min','دقيقة');
+    const labEntryCard = `<section class="lab-entry-card glass-card"><div><span class="masterclass-badge"><span>✧</span> ${isArabic?'المختبر العملي':'LESSON LAB'}</span><h2>${isArabic?'جرّب ما تعلّمته':'Practice what you learned'}</h2></div><button type="button" class="button button-gradient" data-open-lab="${lesson.id}">${isArabic?'افتح المختبر':'Open the Lab'} <span>↗</span></button></section>`;
+    return `<button type="button" class="catalog-lesson ${complete ? 'is-complete' : ''}" data-open-lesson="${lesson.id}"><span class="catalog-lesson-number">${String(Number(lesson.id.split('-').at(-1))).padStart(2,'0')}</span><span class="catalog-lesson-copy"><strong>${escapeHTML(isArabic ? lesson.titleAr : lesson.title)}</strong><span class="catalog-lesson-meta"><small>${isArabic ? arabicTime : lesson.estimatedTime}</small>${levelBadge(lesson.level, isArabic)}</span></span><span class="completed-badge" ${complete ? '' : 'hidden'}>✓ ${isArabic ? 'مكتمل' : 'Complete'}</span><span class="catalog-arrow">${isArabic ? '←' : '→'}</span></button>`;
   }
 
   function lessonKey(lesson) {
     const index = lessonLibrary.filter((item) => item.path === lesson.path).findIndex((item) => item.id === lesson.id);
     return `${lesson.path}-${index}`;
+  }
+
+  function levelLabel(level, isArabic = interfaceLanguage === 'ar') {
+    if (level === 'Intermediate') return isArabic ? 'متوسط' : 'Intermediate';
+    if (level === 'Advanced') return isArabic ? 'متقدم' : 'Advanced';
+    return isArabic ? 'مبتدئ' : 'Beginner';
+  }
+
+  function levelClass(level) {
+    return String(level).toLowerCase();
+  }
+
+  function levelBadge(level, isArabic = interfaceLanguage === 'ar') {
+    return `<span class="difficulty-badge difficulty-${levelClass(level)}">${levelLabel(level, isArabic)}</span>`;
+  }
+
+  function pathLevelRange(pathId) {
+    const lessons = lessonLibrary.filter((lesson) => lesson.path === pathId);
+    if (!lessons.length) return { min: 'Beginner', max: 'Beginner' };
+    const rank = { Beginner: 0, Intermediate: 1, Advanced: 2 };
+    let min = lessons[0].level;
+    let max = lessons[0].level;
+    lessons.forEach((lesson) => {
+      if (rank[lesson.level] < rank[min]) min = lesson.level;
+      if (rank[lesson.level] > rank[max]) max = lesson.level;
+    });
+    return { min, max };
   }
 
   function pairedBlocks(englishMarkup, arabicMarkup, mode = lessonLanguage) {
@@ -345,7 +561,45 @@
     if (!path) { renderNotFound(); return; }
     const progress = pathProgress(pathId);
     const isArabic = interfaceLanguage === 'ar';
-    dynamicView.innerHTML = `<div class="path-overview-page"><div class="breadcrumbs">${routeButton('#/home',isArabic?'الرئيسية':'Home')}<span>›</span>${routeButton('#/lessons',isArabic?'كل الدروس':'All Lessons')}<span>›</span><strong>${isArabic ? path.titleAr : path.title}</strong></div><header class="path-overview-hero glass-card" style="--path-tint:${path.tint}"><span class="path-overview-icon">${path.icon}</span><span class="eyebrow">${isArabic ? 'مسار تعليمي · مبتدئ' : `${path.level.toUpperCase()} LEARNING PATH`}</span><h1>${isArabic ? 'تعلّم' : 'Learn'} <span>${isArabic ? path.titleAr : path.title}</span></h1><p>${isArabic ? path.descriptionAr : path.description}</p><div class="path-overview-progress"><div class="progress-track"><span data-path-progressbar style="width:${progress.percent}%"></span></div><strong data-path-progress-label>${isArabic ? `${progress.count} من ${progress.total} درس · ${progress.percent}%` : `${progress.count} of ${progress.total} lessons · ${progress.percent}%`}</strong></div></header><section class="catalog-group"><div class="catalog-group-heading"><div><h2>${isArabic ? `دروس ${path.titleAr}` : `Your ${path.title} lessons`}</h2><span class="catalog-count">${progress.total} ${isArabic ? 'دروس' : 'lessons'}</span></div></div><div class="catalog-lessons">${lessonLibrary.filter((lesson) => lesson.path === pathId).map((lesson) => lessonCard(lesson)).join('')}</div></section><div class="page-actions">${routeButton('#/lessons',isArabic?'تصفّح كل الدروس':'Browse all lessons','button button-soft')}</div></div>`;
+    const range = pathLevelRange(pathId);
+    const rangeText = range.min === range.max ? levelLabel(range.min, isArabic) : `${levelLabel(range.min, isArabic)} ← ${levelLabel(range.max, isArabic)}`;
+    dynamicView.innerHTML = `<div class="path-overview-page"><div class="breadcrumbs">${routeButton('#/home',isArabic?'الرئيسية':'Home')}<span>›</span>${routeButton('#/lessons',isArabic?'كل الدروس':'All Lessons')}<span>›</span><strong>${isArabic ? path.titleAr : path.title}</strong></div><header class="path-overview-hero glass-card" style="--path-tint:${path.tint}"><span class="path-overview-icon">${path.icon}</span><span class="eyebrow">${isArabic ? `مسار تعليمي · ${rangeText}` : `${rangeText.toUpperCase()} LEARNING PATH`}</span><h1>${isArabic ? 'تعلّم' : 'Learn'} <span>${isArabic ? path.titleAr : path.title}</span></h1><p>${isArabic ? path.descriptionAr : path.description}</p><div class="path-overview-progress"><div class="progress-track"><span data-path-progressbar style="width:${progress.percent}%"></span></div><strong data-path-progress-label>${isArabic ? `${progress.count} من ${progress.total} درس · ${progress.percent}%` : `${progress.count} of ${progress.total} lessons · ${progress.percent}%`}</strong></div></header><section class="catalog-group"><div class="catalog-group-heading"><div><h2>${isArabic ? `دروس ${path.titleAr}` : `Your ${path.title} lessons`}</h2><span class="catalog-count">${progress.total} ${isArabic ? 'دروس' : 'lessons'}</span></div></div><div class="catalog-lessons">${lessonLibrary.filter((lesson) => lesson.path === pathId).map((lesson) => lessonCard(lesson)).join('')}</div></section><div class="page-actions">${routeButton('#/lessons',isArabic?'تصفّح كل الدروس':'Browse all lessons','button button-soft')}</div></div>`;
+  }
+
+  function updateLessonEditorPreview(lessonId) {
+    const lesson = lessonLibrary.find((item) => item.id === lessonId);
+    const iframe = document.querySelector(`[data-lesson-preview="${lessonId}"]`);
+    if (!lesson || !iframe) return;
+    const state = getLessonEditorState(lesson);
+    const runId = ++lessonEditorRunId;
+    const error = document.querySelector(`[data-lesson-preview-error="${lessonId}"]`);
+    if (error) { error.hidden = true; error.textContent = ''; }
+    const html = state.html.replace(/<\/script/gi, '<\\/script');
+    const css = state.css.replace(/<\/style/gi, '<\\/style');
+    const js = state.js.replace(/<\/script/gi, '<\\/script');
+    const parentOrigin = location.origin === 'null' ? '*' : location.origin;
+    const errorBridge = `<script>addEventListener('error',function(event){event.preventDefault();parent.postMessage({type:'lesson-preview-error',lessonId:${JSON.stringify(lessonId)},run:${runId},message:event.message||'JavaScript error'},'${parentOrigin}')});addEventListener('unhandledrejection',function(event){event.preventDefault();parent.postMessage({type:'lesson-preview-error',lessonId:${JSON.stringify(lessonId)},run:${runId},message:event.reason&&event.reason.message||String(event.reason||'JavaScript error')},'${parentOrigin}')});<\/script>`;
+    iframe.setAttribute('dir', 'ltr');
+    iframe.style.direction = 'ltr';
+    iframe.style.background = '#fff';
+    iframe.style.minHeight = '300px';
+    iframe.srcdoc = '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{direction:ltr!important;text-align:left!important;min-height:100%;margin:0;background:#fff!important}body{box-sizing:border-box;padding:12px;color:#2d2a32;font-family:Arial,sans-serif}' + (css ? '\n' + css : '') + '</style></head><body dir="ltr">' + html + errorBridge + '<script>\n' + js + '\n</script></body></html>';
+    iframe.dataset.runId = String(runId);
+  }
+
+  function lessonEmbeddedEditorMarkup(lesson) {
+    const isArabic = interfaceLanguage === 'ar';
+    const unlocks = getLessonEditorUnlocks();
+    const state = getLessonEditorState(lesson);
+    const box = (language, label, value, unlocked) => {
+      const lockMessage = language === 'css'
+        ? (isArabic ? 'أنهِ كل دروس HTML لفتح CSS | Finish all HTML lessons to unlock CSS' : 'Finish all HTML lessons to unlock CSS | أنهِ كل دروس HTML لفتح CSS')
+        : (isArabic ? 'أنهِ كل دروس CSS لفتح JavaScript | Finish all CSS lessons to unlock JavaScript' : 'Finish all CSS lessons to unlock JavaScript | أنهِ كل دروس CSS لفتح JavaScript');
+      return `<div class="lesson-editor-box ${unlocked ? '' : 'locked'}"><div class="lesson-editor-box-title"><span>${unlocked ? '' : '🔒 '}${label}</span></div>${unlocked
+        ? `<textarea dir="ltr" lang="en" data-lesson-editor="${language}" data-lesson-editor-id="${lesson.id}" spellcheck="false" aria-label="${label} code">${escapeHTML(value)}</textarea>`
+        : `<textarea dir="ltr" lang="en" data-lesson-editor="${language}" data-lesson-editor-id="${lesson.id}" spellcheck="false" aria-label="${label} read-only code" readonly>${escapeHTML(value)}</textarea><p class="lesson-editor-lock"><span aria-hidden="true">🔒</span> ${lockMessage}</p>`}</div>`;
+    };
+    return `<section class="lesson-embedded-editor glass-card" data-lesson-embedded-editor="${lesson.id}"><div class="lesson-editor-toolbar"><div><span class="masterclass-badge"><span>✧</span> ${isArabic ? 'تجربة الدرس' : 'LESSON LAB'}</span><h2>${isArabic ? 'جرّب هذا المثال' : 'Try this example'}</h2></div><div class="lesson-editor-actions"><button type="button" class="button button-soft" data-reset-lesson-editor="${lesson.id}">↺ ${isArabic ? 'إعادة المثال' : 'Reset example'}</button><button type="button" class="button button-gradient" data-run-lesson-editor="${lesson.id}">↻ ${isArabic ? 'تشغيل المعاينة' : 'Run preview'}</button></div></div><p class="lesson-cumulative-label">${isArabic ? 'هذا المثال يحتوي على الدروس التي أنهيتها | This example includes the lessons you completed' : 'This example includes the lessons you completed | هذا المثال يحتوي على الدروس التي أنهيتها'}</p><div class="lesson-editor-grid">${box('html','HTML',state.html,unlocks.html)}${box('css','CSS',state.css,unlocks.css)}${box('js','JavaScript',state.js,unlocks.js)}</div><div class="lesson-editor-preview"><div class="lesson-editor-preview-label"><span>LIVE PREVIEW</span></div><iframe dir="ltr" data-lesson-preview="${lesson.id}" title="${isArabic ? 'معاينة مثال الدرس' : 'Lesson example preview'}" sandbox="allow-scripts"></iframe><div class="lesson-preview-error" data-lesson-preview-error="${lesson.id}" role="alert" hidden></div></div></section>`;
   }
 
   function renderLesson(lessonId) {
@@ -381,7 +635,13 @@
     const exampleMarkup = lesson.examples.map((example,index) => `<div class="lesson-code-card"><div class="lesson-code-toolbar"><span><i></i> ${example.language} example ${index + 1}</span><button type="button" class="copy-code-button" data-copy-code="${lesson.id}-${index}">${isArabic ? 'نسخ الكود' : 'Copy code'}</button></div><p class="code-comment-ar" lang="ar" dir="rtl">${escapeHTML(example.commentAr || 'يوضح هذا المثال الفكرة الأساسية.')}</p><pre dir="ltr"><code id="code-${lesson.id}-${index}">${escapeHTML(example.code)}</code></pre></div>`).join('');
     const title = isArabic ? lesson.titleAr : lesson.title;
     const titleHeading = lessonLanguage === 'both' ? `<h1><span lang="en" dir="ltr">${escapeHTML(lesson.title)}</span><span class="lesson-title-ar" lang="ar" dir="rtl">${escapeHTML(lesson.titleAr)}</span></h1>` : `<h1 lang="${lessonLanguage}" dir="${lessonLanguage === 'ar' ? 'rtl' : 'ltr'}">${escapeHTML(lessonLanguage === 'ar' ? lesson.titleAr : lesson.title)}</h1>`;
-    dynamicView.innerHTML = `<article class="lesson-page" data-lesson-id="${lesson.id}"><nav class="breadcrumbs" aria-label="${isArabic ? 'مسار التنقل' : 'Breadcrumb'}">${routeButton('#/home',isArabic?'الرئيسية':'Home')}<span>›</span>${routeButton('#/path/' + lesson.pathSlug,isArabic?paths.find(path=>path.id===lesson.path).titleAr:lesson.pathName)}<span>›</span><strong>${escapeHTML(title)}</strong></nav><div class="lesson-language-switcher" role="group" aria-label="Lesson language">${[['en','English'],['ar','العربية'],['both','Both | الاثنين']].map(([key,label]) => `<button type="button" class="lesson-language-option ${lessonLanguage === key ? 'selected' : ''}" data-lesson-language="${key}" aria-pressed="${lessonLanguage === key}">${label}</button>`).join('')}</div><header class="lesson-heading"><div><span class="masterclass-badge"><span>✿</span> ${isArabic?lesson.pathName:lesson.pathName.toUpperCase()} · ${isArabic?'درس '+(lesson.level==='Beginner'?'مبتدئ':'متقدم'):lesson.level.toUpperCase()}</span>${titleHeading}<p class="lesson-meta">${isArabic?`${lesson.estimatedTime==='10 min'?'١٠':'١٥'} دقيقة قراءة · الدرس ${lessonIndex+1} من ${samePath.length}`:`${lesson.estimatedTime} read · ${lesson.level} lesson · ${lessonIndex + 1} of ${samePath.length}`}</p></div></header><div class="lesson-layout"><div class="lesson-main-column"><section class="lesson-content-card glass-card"><div class="lesson-section-title">${bilingualHeading('Explanation','الشرح')}</div>${pairedBlocks(introEn,introAr)}</section><section class="lesson-examples"><div class="lesson-section-title">${bilingualHeading('Code Examples','أمثلة الكود')} <span>✧</span></div>${exampleMarkup}</section><section class="lesson-content-card key-points-card"><div class="lesson-section-title">${bilingualHeading('Key Points','النقاط المهمة')}</div>${pairedBlocks(pointsEn,pointsAr)}</section><section class="lesson-quiz"><div class="quiz-heading"><span>✦ ${lessonLanguage==='ar'?'اختبار سريع':'QUICK CHECK'}</span>${bilingualHeading('Quiz','اختبار سريع')}<p>${lessonLanguage==='ar'?'اختر إجابة لتشاهد الملاحظات فوراً.':interfaceLanguage==='ar'?'اختر إجابة / Choose an answer':'Choose an answer to see instant feedback.'}</p></div>${quizMarkup}</section></div><aside class="lesson-aside glass-card"><span class="aside-flower">🌷</span><h2>${isArabic?'هل أنت مستعد للتجربة؟':'Ready to make it yours?'}</h2><p>${isArabic?'جرّب الفكرة وأكمل الدرس عندما تشعر أنك فهمتها.':'Practice the idea and mark this lesson complete when it feels right.'}</p><button class="button button-gradient lesson-try-button" data-try-lesson="${lesson.id}" type="button">${isArabic?'جرّبه بالمحرر':'Try it in the Live Editor'} <span>↗</span></button><button class="button button-soft lesson-complete-button ${complete ? 'is-complete' : ''}" data-complete-lesson="${lesson.id}" type="button">${complete ? (isArabic?'✓ تم الإنجاز':'✓ Completed') : (isArabic?'تم الإنجاز':'Mark as complete')}</button><div class="lesson-aside-note">${isArabic?'الخطوات الصغيرة تصنع فرقاً كبيراً. ✨':'Small, steady steps add up. ✨'}</div></aside></div><nav class="lesson-pagination" aria-label="${isArabic?'التنقل بين الدروس':'Lesson navigation'}">${previous ? `<button type="button" data-open-lesson="${previous.id}"><small>${isArabic?'السابق ←':'← PREVIOUS'}</small><span>${escapeHTML(isArabic?previous.titleAr:previous.title)}</span></button>` : '<span></span>'}${next ? `<button type="button" data-open-lesson="${next.id}" class="next-lesson"><small>${isArabic?'الدرس التالي →':'NEXT LESSON →'}</small><span>${escapeHTML(isArabic?next.titleAr:next.title)}</span></button>` : '<span></span>'}</nav></article>`;
+    const arabicTime = lesson.estimatedTime.replace('10','١٠').replace('15','١٥').replace('20','٢٠').replace('25','٢٥').replace('min','دقيقة');
+    const labEntryCard = `<section class="lab-entry-card glass-card"><div><span class="masterclass-badge"><span>✧</span> ${isArabic?'المختبر العملي':'LESSON LAB'}</span><h2>${isArabic?'جرّب ما تعلّمته':'Practice what you learned'}</h2></div><button type="button" class="button button-gradient" data-open-lab="${lesson.id}">${isArabic?'افتح المختبر':'Open the Lab'} <span>↗</span></button></section>`;
+    dynamicView.innerHTML = `<article class="lesson-page" data-lesson-id="${lesson.id}"><nav class="breadcrumbs" aria-label="${isArabic?'مسار التنقل':'Breadcrumb'}">${routeButton('#/home',isArabic?'الرئيسية':'Home')}<span>›</span>${routeButton('#/path/'+lesson.pathSlug,isArabic?paths.find(path=>path.id===lesson.path).titleAr:lesson.pathName)}<span>›</span><strong>${escapeHTML(title)}</strong></nav><div class="lesson-language-switcher" role="group">${[['en','English'],['ar','العربية'],['both','Both | الاثنين']].map(([key,label])=>`<button type="button" class="lesson-language-option ${lessonLanguage===key?'selected':''}" data-lesson-language="${key}" aria-pressed="${lessonLanguage===key}">${label}</button>`).join('')}</div><header class="lesson-heading"><div><span class="masterclass-badge"><span>✿</span> ${isArabic?lesson.pathName:lesson.pathName.toUpperCase()}</span>${titleHeading}<div class="lesson-heading-meta">${levelBadge(lesson.level,isArabic)}<span>${isArabic?`${arabicTime} قراءة · الدرس ${lessonIndex+1} من ${samePath.length}`:`${lesson.estimatedTime} read · Lesson ${lessonIndex+1} of ${samePath.length}`}</span></div></div></header><div class="lesson-layout"><div class="lesson-main-column"><section class="lesson-content-card glass-card"><div class="lesson-section-title">${bilingualHeading('Explanation','الشرح')}</div>${pairedBlocks(introEn,introAr)}</section>${labEntryCard}<section class="lesson-examples"><div class="lesson-section-title">${bilingualHeading('Code Examples','أمثلة الكود')} <span>✧</span></div>${exampleMarkup}</section><section class="lesson-content-card key-points-card"><div class="lesson-section-title">${bilingualHeading('Key Points','النقاط المهمة')}</div>${pairedBlocks(pointsEn,pointsAr)}</section><section class="lesson-quiz"><div class="quiz-heading"><span>✦ ${lessonLanguage==='ar'?'اختبار سريع':'QUICK CHECK'}</span>${bilingualHeading('Quiz','اختبار سريع')}<p>${lessonLanguage==='ar'?'اختر إجابة لتشاهد الملاحظات فوراً.':interfaceLanguage==='ar'?'اختر إجابة / Choose an answer':'Choose an answer to see instant feedback.'}</p></div>${quizMarkup}</section></div><aside class="lesson-aside glass-card"><span class="aside-flower">🌷</span><h2>${isArabic?'هل أنت مستعد للتجربة؟':'Ready to make it yours?'}</h2><p>${isArabic?'جرّب الفكرة وأكمل الدرس عندما تشعر أنك فهمتها.':'Practice the idea and mark this lesson complete when it feels right.'}</p><button class="button button-gradient lesson-try-button" data-try-lesson="${lesson.id}" type="button">${isArabic?'جرّبه بالمحرر':'Try it in the Live Editor'} <span>↗</span></button><button class="button button-soft lesson-complete-button ${complete?'is-complete':''}" data-complete-lesson="${lesson.id}" type="button">${complete?(isArabic?'✓ تم الإنجاز':'✓ Completed'):(isArabic?'تم الإنجاز':'Mark as complete')}</button><div class="lesson-aside-note">${isArabic?'الخطوات الصغيرة تصنع فرقاً كبيراً. ✨':'Small, steady steps add up. ✨'}</div></aside></div><nav class="lesson-pagination">${previous?`<button type="button" data-open-lesson="${previous.id}"><small>${isArabic?'السابق ←':'← PREVIOUS'}</small><span>${escapeHTML(isArabic?previous.titleAr:previous.title)}</span></button>`:'<span></span>'}${next?`<button type="button" data-open-lesson="${next.id}" class="next-lesson"><small>${isArabic?'الدرس التالي →':'NEXT LESSON →'}</small><span>${escapeHTML(isArabic?next.titleAr:next.title)}</span></button>`:'<span></span>'}</nav></article>`;
+    requestAnimationFrame(() => {
+      document.body.classList.remove('lab-page');
+      elements.sidebar.hidden = false;
+    });
   }
 
   function renderSearchResults(query) {
@@ -445,12 +705,18 @@
     const lesson = lessonLibrary.find((item) => item.id === lessonId);
     if (!lesson) return;
     const key = lessonKey(lesson);
+    const oldUnlocks = getLessonEditorUnlocks();
     if (!completedLessons.has(key)) {
       completedLessons.add(key);
       updateProgress();
       playSound('success');
       showToast(interfaceLanguage === 'ar' ? 'أُنجز الدرس! أنت تتقدم بشكل رائع. 🌸' : 'Lesson complete! Look at you, blooming already. 🌸');
     }
+    const newUnlocks = getLessonEditorUnlocks();
+    if (!oldUnlocks.css && newUnlocks.css) celebrateUnlock(true);
+    if (!oldUnlocks.js && newUnlocks.js) celebrateUnlock(false);
+    lastCssUnlocked = newUnlocks.css;
+    lastJsUnlocked = newUnlocks.js;
     renderLesson(lessonId);
   }
 
@@ -476,21 +742,178 @@
   function sendLessonToEditor(lessonId) {
     const lesson = lessonLibrary.find((item) => item.id === lessonId);
     if (!lesson) return;
-    const example = lesson.examples[0];
-    elements.htmlCode.value = '';
-    elements.cssCode.value = '';
-    elements.jsCode.value = '';
-    if (example.language === 'CSS') elements.cssCode.value = example.code;
-    else if (example.language === 'JavaScript') elements.jsCode.value = example.code;
-    else if (example.language === 'Vue') elements.htmlCode.value = `<pre class="vue-code-sample">${escapeHTML(example.code)}</pre>`;
-    else elements.htmlCode.value = example.code;
+    const state = getLessonEditorState(lesson);
+    elements.htmlCode.value = state.html;
+    elements.cssCode.value = state.css;
+    elements.jsCode.value = state.js;
+    syncPlaygroundState();
     navigate('#/playground');
     updatePreview();
     showToast(interfaceLanguage === 'ar' ? `أصبح مثال «${lesson.titleAr}» جاهزاً للتجربة ✨` : `Ready to experiment with “${lesson.title}” ✨`);
   }
 
+  let labActiveLanguage = 'html';
+  let labLayoutSideBySide = true;
+
+  function labTasks(lesson) {
+    const pathTasks = {
+      html: ['Add a clear heading in the main section','Add one link or image','Keep the page structure readable'],
+      css: ['Style the heading','Add spacing and a border','Check the page on a small screen'],
+      javascript: ['Find an element with querySelector','Add a click or input listener','Update text or a class'],
+      vue: ['Add or update reactive state','Display state in the template','Add one interactive action']
+    };
+    return pathTasks[lesson.path] || pathTasks.html;
+  }
+
+  function labLockedLockText(language) {
+    if (language === 'css') return interfaceLanguage === 'ar'
+      ? 'أنهِ كل دروس HTML لفتح CSS'
+      : 'Finish all HTML lessons to unlock CSS';
+    return interfaceLanguage === 'ar'
+      ? 'أنهِ كل دروس CSS لفتح JavaScript'
+      : 'Finish all CSS lessons to unlock JavaScript';
+  }
+
+  function updateLabPreview(lessonId) {
+    const lesson = lessonLibrary.find((item) => item.id === lessonId);
+    const iframe = document.querySelector('[data-lab-preview]');
+    if (!lesson || !iframe) return;
+    const state = getLessonEditorState(lesson);
+    const runId = ++lessonEditorRunId;
+    const html = state.html.replace(/<\/script/gi, '<\\/script');
+    const css = state.css.replace(/<\/style/gi, '<\\/style');
+    const js = state.js.replace(/<\/script/gi, '<\\/script');
+    const parentOrigin = location.origin === 'null' ? '*' : location.origin;
+    const errorBridge = `<script>addEventListener('error',function(event){event.preventDefault();parent.postMessage({type:'lab-preview-error',lessonId:${JSON.stringify(lessonId)},run:${runId},message:event.message||'JavaScript error'},'${parentOrigin}')});addEventListener('unhandledrejection',function(event){event.preventDefault();parent.postMessage({type:'lab-preview-error',lessonId:${JSON.stringify(lessonId)},run:${runId},message:event.reason&&event.reason.message||String(event.reason||'JavaScript error')},'${parentOrigin}')});<\/script>`;
+    iframe.setAttribute('dir', 'ltr');
+    iframe.style.direction = 'ltr';
+    iframe.style.background = '#fff';
+    const fullDocument = /^\s*<!doctype html/i.test(html);
+    if (fullDocument) {
+      let documentHtml = html.replace(/<\/head>/i, `<style>html,body{direction:ltr!important;text-align:left!important;min-height:100%;margin:0;background:#fff!important}body{box-sizing:border-box;padding:12px;color:#2d2a32;font-family:Arial,sans-serif}${css ? '\n' + css : ''}</style></head>`);
+      documentHtml = documentHtml.replace(/<html([^>]*)>/i, '<html lang="en" dir="ltr">');
+      documentHtml = documentHtml.replace(/<body([^>]*)>/i, '<body dir="ltr">');
+      documentHtml = documentHtml.replace(/<\/body>/i, `${errorBridge}<script>\n${js}\n</script></body>`);
+      iframe.srcdoc = documentHtml;
+    } else {
+      iframe.srcdoc = '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{direction:ltr!important;text-align:left!important;min-height:100%;margin:0;background:#fff!important}body{box-sizing:border-box;padding:12px;color:#2d2a32;font-family:Arial,sans-serif}' + (css ? '\n' + css : '') + '</style></head><body dir="ltr">' + html + errorBridge + '<script>\n' + js + '\n</script></body></html>';
+    }
+    iframe.dataset.runId = String(runId);
+  }
+
+  function renderLab(lessonId) {
+    const lesson = lessonLibrary.find((item) => item.id === lessonId);
+    if (!lesson) { renderNotFound(); return; }
+    const state = getLessonEditorState(lesson);
+    const unlocks = getLessonEditorUnlocks();
+    const samePath = lessonLibrary.filter((item) => item.path === lesson.path);
+    const index = samePath.findIndex((item) => item.id === lesson.id);
+    const previous = samePath[index - 1];
+    const next = samePath[index + 1];
+    const complete = completedLessons.has(lessonKey(lesson));
+    const isArabic = interfaceLanguage === 'ar';
+    const title = isArabic ? lesson.titleAr : lesson.title;
+    if (!['html','css','js'].includes(labActiveLanguage)) labActiveLanguage = 'html';
+    if (labActiveLanguage === 'css' && !unlocks.css) labActiveLanguage = 'html';
+    if (labActiveLanguage === 'js' && !unlocks.js) labActiveLanguage = 'html';
+    const tabs = [
+      ['html','HTML',unlocks.html],
+      ['css','CSS',unlocks.css],
+      ['js','JavaScript',unlocks.js]
+    ].map(([key,label,unlocked]) => `<button type="button" class="lab-language-tab ${labActiveLanguage === key ? 'active' : ''} ${unlocked ? '' : 'locked'}" data-lab-language="${key}" ${unlocked ? '' : `title="${labLockedLockText(key)}" aria-label="${labLockedLockText(key)}"`}>${unlocked ? '' : '<span aria-hidden="true">🔒</span> '}${label}</button>`).join('');
+    const tasks = labTasks(lesson).map((task) => `<li>${escapeHTML(isArabic
+      ? ({'Add a clear heading in the main section':'أضف عنواناً واضحاً في القسم الرئيسي','Add one link or image':'أضف رابطاً أو صورة','Keep the page structure readable':'حافظ على وضوح بنية الصفحة','Style the heading':'نسّق العنوان','Add spacing and a border':'أضف مسافة وإطاراً','Check the page on a small screen':'اختبر الصفحة على شاشة صغيرة','Find an element with querySelector':'اعثر على عنصر باستخدام querySelector','Add a click or input listener':'أضف مستمعاً للنقر أو الإدخال','Update text or a class':'حدّث النص أو الصنف','Add or update reactive state':'أضف الحالة التفاعلية أو حدّثها','Display state in the template':'اعرض الحالة في القالب','Add one interactive action':'أضف تفاعلاً واحداً'}[task] || task)
+      : task)}</li>`).join('');
+    document.body.classList.add('lab-page');
+    elements.sidebar.hidden = true;
+    elements.historyControls.hidden = true;
+    dynamicView.hidden = false;
+    elements.homeView.hidden = true;
+    elements.editorView.hidden = true;
+    dynamicView.innerHTML = `<section class="lab-page-shell ${labLayoutSideBySide ? 'lab-side-by-side' : 'lab-stacked'}" data-lab-page="${lesson.id}"><header class="lab-topbar"><div class="lab-topbar-left"><button type="button" class="lab-icon-button" data-show-lab-sidebar aria-label="${isArabic?'إظهار الشريط الجانبي':'Show sidebar'}">☰</button><button type="button" class="lab-back-button" data-route="#/lesson/${lesson.id}">← ${isArabic?'العودة إلى الدرس':'Back to lesson'}</button></div><div class="lab-title"><strong>${escapeHTML(title)}</strong>${levelBadge(lesson.level, isArabic)}</div><nav class="lab-nav" aria-label="${isArabic?'تنقل المختبر':'Lab navigation'}">${previous ? `<button type="button" data-lab-route="${previous.id}" title="${isArabic?'المختبر السابق':'Previous lab'}">←</button>` : '<span></span>'}${next ? `<button type="button" data-lab-route="${next.id}" title="${isArabic?'المختبر التالي':'Next lab'}">→</button>` : '<span></span>'}</nav></header><div class="lab-toolbar"><div class="lab-tabs" role="tablist">${tabs}</div><div class="lab-actions"><button type="button" class="lab-focus-toggle" data-lab-focus aria-pressed="false">◉ ${isArabic?'وضع التركيز':'Focus mode'}</button><button type="button" class="lab-layout-toggle" data-lab-layout title="${isArabic?'تبديل التخطيط':'Toggle layout'}">◫</button><button type="button" class="lab-font-button" data-lab-font="-">A-</button><button type="button" class="lab-font-button" data-lab-font="+">A+</button><button type="button" class="lab-run-button" data-lab-run>▶ ${isArabic?'تشغيل':'Run'}</button><button type="button" class="lab-reset-button" data-lab-reset>↺ ${isArabic?'إعادة المثال':'Reset example'}</button><button type="button" class="lab-fullscreen-button" data-lab-fullscreen>⛶ ${isArabic?'ملء الشاشة':'Fullscreen'}</button><button type="button" class="lab-main-button" data-lab-main-editor>${isArabic?'جرّبه بالمحرر':'Try it in the Live Editor'} ↗</button></div></div><div class="lab-workspace"><section class="lab-editor-pane" data-lab-editor-pane><div class="lab-line-gutter" data-lab-line-gutter aria-hidden="true">1</div><textarea class="lab-code-editor" data-lab-code-editor dir="ltr" spellcheck="false" aria-label="${labActiveLanguage} code">${escapeHTML(state[labActiveLanguage])}</textarea></section><div class="lab-divider" data-lab-divider role="separator" aria-orientation="vertical" tabindex="0"></div><section class="lab-preview-pane"><div class="lab-preview-label"><span>LIVE PREVIEW</span></div><iframe data-lab-preview dir="ltr" title="${isArabic?'معاينة المختبر':'Lab live preview'}" sandbox="allow-scripts"></iframe><div class="lab-preview-error" data-lab-preview-error role="alert" hidden></div></section></div><details class="lab-task-box"><summary>▸ ${isArabic?'المهمة':'Task'}</summary><ul>${tasks}</ul></details><button type="button" class="lab-complete-button ${complete?'is-complete':''}" data-complete-lesson="${lesson.id}">${complete?(isArabic?'✓ تم الإنجاز':'✓ Completed'):(isArabic?'تم الإنجاز':'Mark lesson complete')}</button></section>`;
+    requestAnimationFrame(() => {
+      updateLabPreview(lesson.id);
+      const labFont = document.querySelector('[data-lab-code-editor]');
+      if (labFont) {
+        let size = 12;
+        try { size = Math.max(10, Math.min(18, Number(localStorage.getItem('codingJourney.labFontSize')) || 12)); } catch (error) {}
+        labFont.style.fontSize = `${size}px`;
+      }
+      updateLabLineNumbers();
+    });
+  }
+
+  function updateLabLineNumbers() {
+    const textarea = document.querySelector('[data-lab-code-editor]');
+    const gutter = document.querySelector('[data-lab-line-gutter]');
+    if (!textarea || !gutter) return;
+    const style = getComputedStyle(textarea);
+    gutter.style.fontSize = style.fontSize;
+    gutter.style.fontFamily = style.fontFamily;
+    gutter.style.lineHeight = style.lineHeight;
+    gutter.style.paddingTop = style.paddingTop;
+    gutter.style.paddingBottom = style.paddingBottom;
+    gutter.scrollTop = textarea.scrollTop;
+    const count = Math.max(1, textarea.value.split('\n').length);
+    gutter.innerHTML = Array.from({length: count}, (_, index) => {
+      const line = textarea.value.split('\n')[index] || '';
+      const isNew = /NEW in this lesson|جديد بهذا الدرس/.test(line);
+      return `<span class="${isNew?'new-line':''}">${index + 1}</span>`;
+    }).join('');
+    gutter.querySelectorAll('span').forEach((line) => {
+      line.style.height = style.lineHeight;
+    });
+  }
+
   function renderNotFound() {
     dynamicView.innerHTML = `<section class="not-found glass-card"><span>🌱</span><h1>That page wandered off</h1><p>Choose a lesson or head back to your dashboard.</p>${routeButton('#/home','Back to home','button button-gradient')}</section>`;
+  }
+
+  function updateMainEditorLineNumbers() {
+    const editor = document.querySelector(`[data-playground-editor="${playgroundActiveTab}"]`);
+    const gutter = document.querySelector('[data-main-line-gutter]');
+    if (!editor || !gutter) return;
+    const style = getComputedStyle(editor);
+    gutter.style.fontSize = style.fontSize;
+    gutter.style.fontFamily = style.fontFamily;
+    gutter.style.lineHeight = style.lineHeight;
+    gutter.style.paddingTop = style.paddingTop;
+    gutter.style.paddingBottom = style.paddingBottom;
+    gutter.scrollTop = editor.scrollTop;
+    const count = Math.max(1, editor.value.split('\n').length);
+    gutter.innerHTML = Array.from({length: count}, (_, index) => `<span>${index + 1}</span>`).join('');
+    gutter.querySelectorAll('span').forEach((line) => {
+      line.style.height = style.lineHeight;
+    });
+  }
+
+  function switchPlaygroundTab(tab) {
+    if (!['html','css','js'].includes(tab)) return;
+    playgroundActiveTab = tab;
+    document.querySelectorAll('[data-playground-editor]').forEach((editor) => {
+      editor.hidden = editor.dataset.playgroundEditor !== tab;
+    });
+    document.querySelectorAll('[data-playground-tab]').forEach((button) => {
+      button.classList.toggle('active', button.dataset.playgroundTab === tab);
+    });
+    updateMainEditorLineNumbers();
+  }
+
+  function setupMainPlaygroundWorkspace() {
+    refreshPlaygroundElements();
+    try {
+      playgroundFontSize = Math.max(10, Math.min(18, Number(localStorage.getItem('codingJourney.editorFontSize')) || 12));
+      playgroundSideBySide = localStorage.getItem('codingJourney.editorLayout') !== 'stacked';
+    } catch (error) { /* Storage may be disabled. */ }
+    document.querySelectorAll('[data-playground-editor]').forEach((editor) => {
+      editor.style.fontSize = `${playgroundFontSize}px`;
+    });
+    const grid = document.getElementById('playgroundEditorGrid');
+    if (grid) grid.classList.toggle('stacked', !playgroundSideBySide);
+    const savedDivider = localStorage.getItem('codingJourney.playgroundDivider');
+    if (savedDivider && grid && playgroundSideBySide) grid.style.gridTemplateColumns = `${savedDivider}px 8px minmax(0,1fr)`;
+    switchPlaygroundTab(playgroundActiveTab);
+    requestAnimationFrame(updateMainEditorLineNumbers);
   }
 
   function renderRoute() {
@@ -498,6 +921,12 @@
     const [page, slug] = route.split('/');
     const isHome = page === 'home';
     const isPlayground = page === 'playground';
+    const isLab = page === 'lab';
+    if (!isLab) {
+      document.body.classList.remove('lab-page');
+      elements.sidebar.hidden = false;
+    }
+    document.body.classList.toggle('playground-page', isPlayground);
     elements.homeView.hidden = !isHome;
     elements.editorView.hidden = !isPlayground;
     dynamicView.hidden = isHome || isPlayground;
@@ -508,7 +937,7 @@
       const active = (isHome && button.dataset.view === 'home') || (isPlayground && button.dataset.view === 'editor');
       button.classList.toggle('active', active);
     });
-    const activeLesson = page === 'lesson' ? lessonLibrary.find((lesson) => lesson.id === slug) : null;
+    const activeLesson = (page === 'lesson' || page === 'lab') ? lessonLibrary.find((lesson) => lesson.id === slug) : null;
     const activePath = page === 'path' ? pathIdFromSlug(slug) : activeLesson?.path;
     document.querySelectorAll('[data-path-nav]').forEach((node) => {
       const active = Boolean(activePath && node.dataset.pathNav === activePath);
@@ -522,11 +951,24 @@
     document.querySelectorAll('.lesson-link').forEach((button) => button.classList.toggle('active-lesson', Boolean(activeLesson && button.dataset.openLesson === activeLesson.id)));
     if (!isHome && !isPlayground) {
       if (page === 'lesson') renderLesson(slug);
+      else if (page === 'lab') renderLab(slug);
       else if (page === 'path') renderPathOverview(slug);
       else if (page === 'lessons') renderAllLessons();
       else renderNotFound();
     }
-    if (isPlayground && (!lastRenderedRoute.endsWith('/playground') || !elements.livePreview.srcdoc)) updatePreview();
+    if (isPlayground) {
+      refreshPlaygroundElements();
+      setupMainPlaygroundWorkspace();
+      document.querySelectorAll('.editor-panel textarea, #livePreview').forEach((element) => {
+        element.setAttribute('dir', 'ltr');
+        element.style.direction = 'ltr';
+        element.style.textAlign = 'left';
+      });
+      if (elements.htmlCode) elements.htmlCode.value = playgroundState.html;
+      if (elements.cssCode) elements.cssCode.value = playgroundState.css;
+      if (elements.jsCode) elements.jsCode.value = playgroundState.js;
+      requestAnimationFrame(() => updatePreview());
+    }
     elements.searchResults.hidden = true;
     closeSidebar();
     updateHistoryControls();
@@ -648,16 +1090,47 @@
   let previewTimer;
   let previewRunId = 0;
   const previewError = document.getElementById('previewError');
+  const playgroundState = {
+    html: document.getElementById('htmlCode')?.value || '',
+    css: document.getElementById('cssCode')?.value || '',
+    js: document.getElementById('jsCode')?.value || ''
+  };
+  let playgroundActiveTab = 'html';
+  let playgroundFontSize = 12;
+  let playgroundFocusMode = false;
+  let playgroundSideBySide = true;
+
+  function refreshPlaygroundElements() {
+    elements.htmlCode = document.getElementById('htmlCode') || elements.htmlCode;
+    elements.cssCode = document.getElementById('cssCode') || elements.cssCode;
+    elements.jsCode = document.getElementById('jsCode') || elements.jsCode;
+    elements.livePreview = document.getElementById('livePreview') || elements.livePreview;
+  }
+
+  function syncPlaygroundState() {
+    refreshPlaygroundElements();
+    if (elements.htmlCode) playgroundState.html = elements.htmlCode.value;
+    if (elements.cssCode) playgroundState.css = elements.cssCode.value;
+    if (elements.jsCode) playgroundState.js = elements.jsCode.value;
+    try { localStorage.setItem('codingJourney.playgroundCode', JSON.stringify(playgroundState)); } catch (error) { /* Storage may be disabled. */ }
+  }
+
   function updatePreview() {
+    refreshPlaygroundElements();
     if (!elements.livePreview) return;
+    syncPlaygroundState();
     const runId = ++previewRunId;
     if (previewError) { previewError.hidden = true; previewError.textContent = ''; }
-    const html = elements.htmlCode.value.replace(/<\/script/gi, '<\\/script');
-    const css = elements.cssCode.value.replace(/<\/style/gi, '<\\/style');
-    const js = elements.jsCode.value.replace(/<\/script/gi, '<\\/script');
+    const html = playgroundState.html.replace(/<\/script/gi, '<\\/script');
+    const css = playgroundState.css.replace(/<\/style/gi, '<\\/style');
+    const js = playgroundState.js.replace(/<\/script/gi, '<\\/script');
     const parentOrigin = location.origin === 'null' ? '*' : location.origin;
     const errorBridge = `<script>addEventListener('error',function(event){event.preventDefault();parent.postMessage({type:'coding-journey-preview-error',run:${runId},message:event.message||'JavaScript error'},'${parentOrigin}')});addEventListener('unhandledrejection',function(event){event.preventDefault();parent.postMessage({type:'coding-journey-preview-error',run:${runId},message:event.reason&&event.reason.message||String(event.reason||'JavaScript error')},'${parentOrigin}')});<\/script>`;
-    elements.livePreview.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{min-height:100%;margin:0;background:#fff!important}body{box-sizing:border-box;padding:12px;color:#2d2a32;font-family:Arial,sans-serif}' + (css ? '\n' + css : '') + '</style></head><body>' + html + errorBridge + '<script>\n' + js + '\n</script></body></html>';
+    elements.livePreview.setAttribute('dir', 'ltr');
+    elements.livePreview.style.direction = 'ltr';
+    elements.livePreview.style.background = '#fff';
+    elements.livePreview.style.minHeight = '400px';
+    elements.livePreview.srcdoc = '<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{direction:ltr!important;text-align:left!important;min-height:100%;margin:0;background:#fff!important}body{box-sizing:border-box;padding:12px;color:#2d2a32;font-family:Arial,sans-serif}' + (css ? '\n' + css : '') + '</style></head><body dir="ltr">' + html + errorBridge + '<script>\n' + js + '\n</script></body></html>';
     elements.livePreview.dataset.runId = String(runId);
   }
 
@@ -668,10 +1141,34 @@
     previewError.hidden = false;
   });
 
+  window.addEventListener('message', (event) => {
+    if (event.data?.type !== 'lesson-preview-error') return;
+    const lessonId = event.data.lessonId;
+    const iframe = document.querySelector(`[data-lesson-preview="${lessonId}"]`);
+    if (!iframe || event.source !== iframe.contentWindow) return;
+    if (String(event.data.run) !== iframe.dataset.runId) return;
+    const error = document.querySelector(`[data-lesson-preview-error="${lessonId}"]`);
+    if (!error) return;
+    error.textContent = `${interfaceLanguage === 'ar' ? 'خطأ في JavaScript: ' : 'JavaScript error: '}${event.data.message}`;
+    error.hidden = false;
+  });
+
+  window.addEventListener('message', (event) => {
+    if (event.data?.type !== 'lab-preview-error') return;
+    const iframe = document.querySelector('[data-lab-preview]');
+    if (!iframe || event.source !== iframe.contentWindow) return;
+    if (String(event.data.run) !== iframe.dataset.runId) return;
+    const error = document.querySelector('[data-lab-preview-error]');
+    if (!error) return;
+    error.textContent = `${interfaceLanguage === 'ar' ? 'خطأ في JavaScript: ' : 'JavaScript error: '}${event.data.message}`;
+    error.hidden = false;
+  });
+
   function setEditorExample() {
     elements.htmlCode.value = example.html;
     elements.cssCode.value = example.css;
     elements.jsCode.value = example.js;
+    syncPlaygroundState();
     updatePreview();
   }
 
@@ -684,10 +1181,27 @@
   const savedTheme = localStorage.getItem(STORAGE.theme);
   applyTheme(savedTheme === 'dark');
   applyMuteState();
-  setEditorExample();
+  checkLessonEditorUnlocks(false);
+  let savedPlaygroundCode = null;
+  try { savedPlaygroundCode = JSON.parse(localStorage.getItem('codingJourney.playgroundCode')); } catch (error) { savedPlaygroundCode = null; }
+  if (savedPlaygroundCode && ['html','css','js'].every((key) => typeof savedPlaygroundCode[key] === 'string')) {
+    playgroundState.html = savedPlaygroundCode.html;
+    playgroundState.css = savedPlaygroundCode.css;
+    playgroundState.js = savedPlaygroundCode.js;
+    refreshPlaygroundElements();
+    elements.htmlCode.value = playgroundState.html;
+    elements.cssCode.value = playgroundState.css;
+    elements.jsCode.value = playgroundState.js;
+    updatePreview();
+  } else {
+    setEditorExample();
+  }
   if (!location.hash) location.hash = '#/home';
   initializeRouteHistory();
   renderRoute();
+  if ((location.hash || '').replace(/^#\/?/, '').split('/')[0] === 'playground') {
+    requestAnimationFrame(() => updatePreview());
+  }
   window.addEventListener('popstate', handleHistoryNavigation);
   window.addEventListener('hashchange', handleHistoryNavigation);
 
@@ -727,9 +1241,105 @@
     const answerButton = event.target.closest('[data-quiz-answer]');
     if (answerButton) { answerQuiz(answerButton); return; }
     const markComplete = event.target.closest('[data-complete-lesson]');
-    if (markComplete) { completeLesson(markComplete.dataset.completeLesson); return; }
+    if (markComplete) {
+      if (location.hash.startsWith('#/lab/')) {
+        completeLesson(markComplete.dataset.completeLesson);
+        renderLab(markComplete.dataset.completeLesson);
+      } else completeLesson(markComplete.dataset.completeLesson);
+      return;
+    }
     const tryLesson = event.target.closest('[data-try-lesson]');
     if (tryLesson) { sendLessonToEditor(tryLesson.dataset.tryLesson); return; }
+    const openLab = event.target.closest('[data-open-lab]');
+    if (openLab) { navigate(`#/lab/${openLab.dataset.openLab}`); return; }
+    const labRoute = event.target.closest('[data-lab-route]');
+    if (labRoute) { navigate(`#/lab/${labRoute.dataset.labRoute}`); return; }
+    const labLanguage = event.target.closest('[data-lab-language]');
+    if (labLanguage) {
+      const unlocks = getLessonEditorUnlocks();
+      const key = labLanguage.dataset.labLanguage;
+      if ((key === 'css' && !unlocks.css) || (key === 'js' && !unlocks.js)) {
+        showToast(labLockedLockText(key));
+        return;
+      }
+      labActiveLanguage = key;
+      const lessonId = location.hash.split('/')[2];
+      renderLab(lessonId);
+      return;
+    }
+    if (event.target.closest('[data-lab-run]')) {
+      const lessonId = location.hash.split('/')[2];
+      updateLabPreview(lessonId);
+      showToast(interfaceLanguage === 'ar'?'تم تشغيل المعاينة ✨':'Lab preview refreshed ✨');
+      return;
+    }
+    if (event.target.closest('[data-lab-reset]')) {
+      const lessonId = location.hash.split('/')[2];
+      const lesson = lessonLibrary.find((item) => item.id === lessonId);
+      if (lesson) {
+        resetLessonEditorState(lesson);
+        renderLab(lessonId);
+        showToast(interfaceLanguage === 'ar'?'تمت إعادة المثال التراكمي':'Cumulative example reset');
+      }
+      return;
+    }
+    if (event.target.closest('[data-lab-layout]')) {
+      labLayoutSideBySide = !labLayoutSideBySide;
+      const lessonId = location.hash.split('/')[2];
+      renderLab(lessonId);
+      return;
+    }
+    if (event.target.closest('[data-lab-focus]')) {
+      const button = event.target.closest('[data-lab-focus]');
+      const active = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(active));
+      document.querySelector('[data-lab-editor-pane]')?.classList.toggle('lab-focus-mode', active);
+      return;
+    }
+    if (event.target.closest('[data-lab-font]')) {
+      const direction = event.target.closest('[data-lab-font]').dataset.labFont;
+      const editor = document.querySelector('[data-lab-code-editor]');
+      const current = Number(editor?.style.fontSize?.replace('px','')) || 12;
+      const next = Math.max(10, Math.min(18, current + (direction === '+' ? 1 : -1)));
+      if (editor) editor.style.fontSize = `${next}px`;
+      try { localStorage.setItem('codingJourney.labFontSize', String(next)); } catch (error) {}
+      requestAnimationFrame(updateLabLineNumbers);
+      return;
+    }
+    if (event.target.closest('[data-lab-fullscreen]')) {
+      const entering = !document.body.classList.contains('lab-fullscreen-mode');
+      document.body.classList.toggle('lab-fullscreen-mode', entering);
+      document.querySelector('[data-lab-page]')?.classList.toggle('lab-fullscreen', entering);
+      if (entering) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+      return;
+    }
+    if (event.target.closest('[data-lab-main-editor]')) {
+      const lessonId = location.hash.split('/')[2];
+      sendLessonToEditor(lessonId);
+      return;
+    }
+    if (event.target.closest('[data-show-lab-sidebar]')) {
+      elements.sidebar.hidden = false;
+      document.body.classList.add('sidebar-open');
+      return;
+    }
+    const resetLessonEditor = event.target.closest('[data-reset-lesson-editor]');
+    if (resetLessonEditor) {
+      const lesson = lessonLibrary.find((item) => item.id === resetLessonEditor.dataset.resetLessonEditor);
+      if (lesson) {
+        resetLessonEditorState(lesson);
+        renderLesson(lesson.id);
+        showToast(interfaceLanguage === 'ar' ? 'تمت إعادة مثال هذا الدرس فقط. 🌷' : 'Only this lesson’s example was reset. 🌷');
+      }
+      return;
+    }
+    const runLessonEditor = event.target.closest('[data-run-lesson-editor]');
+    if (runLessonEditor) {
+      updateLessonEditorPreview(runLessonEditor.dataset.runLessonEditor);
+      showToast(interfaceLanguage === 'ar' ? 'تم تشغيل معاينة الدرس ✨' : 'Lesson preview refreshed ✨');
+      return;
+    }
     const viewButton = event.target.closest('[data-view]');
     if (viewButton) { showView(viewButton.dataset.view); return; }
     const pathButton = event.target.closest('[data-path-toggle]');
@@ -766,7 +1376,51 @@
       document.getElementById('learningPaths').scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
-    if (event.target.closest('#refreshPreview')) { updatePreview(); showToast('Preview refreshed ✨'); return; }
+    const playgroundTab = event.target.closest('[data-playground-tab]');
+    if (playgroundTab) { switchPlaygroundTab(playgroundTab.dataset.playgroundTab); return; }
+    if (event.target.closest('#fontDecrease')) {
+      playgroundFontSize = Math.max(10, playgroundFontSize - 1);
+      document.querySelectorAll('[data-playground-editor]').forEach((editor) => editor.style.fontSize = `${playgroundFontSize}px`);
+      try { localStorage.setItem('codingJourney.editorFontSize', String(playgroundFontSize)); } catch (error) {}
+      requestAnimationFrame(updateMainEditorLineNumbers);
+      return;
+    }
+    if (event.target.closest('#fontIncrease')) {
+      playgroundFontSize = Math.min(18, playgroundFontSize + 1);
+      document.querySelectorAll('[data-playground-editor]').forEach((editor) => editor.style.fontSize = `${playgroundFontSize}px`);
+      try { localStorage.setItem('codingJourney.editorFontSize', String(playgroundFontSize)); } catch (error) {}
+      requestAnimationFrame(updateMainEditorLineNumbers);
+      return;
+    }
+    if (event.target.closest('#playgroundLayout')) {
+      playgroundSideBySide = !playgroundSideBySide;
+      const grid = document.getElementById('playgroundEditorGrid');
+      grid?.classList.toggle('stacked', !playgroundSideBySide);
+      try { localStorage.setItem('codingJourney.editorLayout', playgroundSideBySide ? 'split' : 'stacked'); } catch (error) {}
+      return;
+    }
+    if (event.target.closest('#playgroundFocus')) {
+      playgroundFocusMode = !playgroundFocusMode;
+      const button = document.getElementById('playgroundFocus');
+      button?.setAttribute('aria-pressed', String(playgroundFocusMode));
+      if (button) button.textContent = interfaceLanguage === 'ar'
+        ? (playgroundFocusMode ? '◉ وضع التركيز' : '◉ وضع التركيز')
+        : (playgroundFocusMode ? '◉ Focus mode on' : '◉ Focus mode');
+      document.getElementById('playgroundEditorGrid')?.classList.toggle('focus-mode', playgroundFocusMode);
+      return;
+    }
+    if (event.target.closest('#fullscreenEditor')) {
+      const editorView = document.getElementById('editorView');
+      const entering = !document.body.classList.contains('fullscreen-playground-mode');
+      document.body.classList.toggle('fullscreen-playground-mode', entering);
+      editorView?.classList.toggle('fullscreen-playground', entering);
+      return;
+    }
+    if (event.target.closest('#refreshPreview')) {
+      updatePreview();
+      showToast(interfaceLanguage === 'ar' ? 'تم تشغيل المعاينة ✨' : 'Preview refreshed ✨');
+      return;
+    }
     if (event.target.closest('#resetEditor')) { setEditorExample(); showToast('Your starter example is back. Have fun! 🌷'); return; }
     if (event.target.closest('.notification-button')) showToast('You’re all caught up! Keep up the lovely work. ✨');
   });
@@ -774,6 +1428,7 @@
   document.addEventListener('change', (event) => {
     const checkbox = event.target.closest('input[type="checkbox"][data-lesson-key]');
     if (!checkbox) return;
+    const oldUnlocks = getLessonEditorUnlocks();
     if (checkbox.checked) {
       completedLessons.add(checkbox.dataset.lessonKey);
       playSound('success');
@@ -784,6 +1439,13 @@
     }
     updateProgress();
     if (dynamicView && !dynamicView.hidden) syncDynamicProgress();
+    const newUnlocks = getLessonEditorUnlocks();
+    if (!oldUnlocks.css && newUnlocks.css) celebrateUnlock(true);
+    if (!oldUnlocks.js && newUnlocks.js) celebrateUnlock(false);
+    lastCssUnlocked = newUnlocks.css;
+    lastJsUnlocked = newUnlocks.js;
+    const currentLessonId = location.hash.match(/^#\/lesson\/([^/]+)/)?.[1];
+    if (currentLessonId) renderLesson(currentLessonId);
   });
 
   elements.pathNavigation.addEventListener('click', (event) => {
@@ -793,7 +1455,67 @@
     filterLessons(elements.search.value);
     renderSearchResults(elements.search.value);
   });
+  document.addEventListener('pointerdown', (event) => {
+    const playgroundDivider = event.target.closest?.('#playgroundDivider');
+    if (playgroundDivider && playgroundSideBySide) {
+      event.preventDefault();
+      const grid = document.getElementById('playgroundEditorGrid');
+      const startX = event.clientX;
+      const startWidth = grid.querySelector('.code-editors').getBoundingClientRect().width;
+      const onMove = (moveEvent) => {
+        const next = Math.max(280, Math.min(grid.getBoundingClientRect().width - 360, startWidth + moveEvent.clientX - startX));
+        grid.style.gridTemplateColumns = `${next}px 8px minmax(0,1fr)`;
+      };
+      const onUp = () => {
+        if (grid) {
+          const width = grid.querySelector('.code-editors').getBoundingClientRect().width;
+          try { localStorage.setItem('codingJourney.playgroundDivider', String(Math.round(width))); } catch (error) {}
+        }
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+      };
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
+      return;
+    }
+    const divider = event.target.closest?.('[data-lab-divider]');
+    if (!divider || !labLayoutSideBySide) return;
+    event.preventDefault();
+    const workspace = divider.parentElement;
+    const startX = event.clientX;
+    const startEditorWidth = workspace.querySelector('[data-lab-editor-pane]').getBoundingClientRect().width;
+    const onMove = (moveEvent) => {
+      const next = Math.max(280, Math.min(workspace.getBoundingClientRect().width - 360, startEditorWidth + moveEvent.clientX - startX));
+      workspace.style.gridTemplateColumns = `${next}px 8px minmax(0,1fr)`;
+    };
+    const onUp = () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+    };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+  });
+
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.body.classList.contains('lab-fullscreen-mode')) {
+      document.body.classList.remove('lab-fullscreen-mode');
+      document.querySelector('[data-lab-page]')?.classList.remove('lab-fullscreen');
+      document.exitFullscreen?.().catch(() => {});
+      return;
+    }
+    if (event.key === 'Escape' && document.body.classList.contains('fullscreen-playground-mode')) {
+      document.body.classList.remove('fullscreen-playground-mode');
+      document.getElementById('editorView')?.classList.remove('fullscreen-playground');
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      if (location.hash.startsWith('#/playground') || location.hash.startsWith('#/lab/')) {
+        event.preventDefault();
+        if (location.hash.startsWith('#/lab/')) updateLabPreview(location.hash.split('/')[2]);
+        else updatePreview();
+      }
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault();
       elements.search.focus();
@@ -807,20 +1529,81 @@
     }
   });
 
-  [elements.htmlCode, elements.cssCode, elements.jsCode].forEach((editor) => {
-    editor.addEventListener('input', () => {
-      clearTimeout(previewTimer);
-      previewTimer = setTimeout(updatePreview, 300);
-    });
-    editor.addEventListener('keydown', (event) => {
-      if (event.key === 'Tab') {
-        event.preventDefault();
-        const start = editor.selectionStart;
-        const end = editor.selectionEnd;
-        editor.setRangeText('  ', start, end, 'end');
-        editor.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    });
+  document.addEventListener('scroll', (event) => {
+    const editor = event.target;
+    if (editor.matches?.('[data-lab-code-editor]')) {
+      const gutter = document.querySelector('[data-lab-line-gutter]');
+      if (gutter) gutter.scrollTop = editor.scrollTop;
+    }
+    if (editor.matches?.('[data-playground-editor]')) {
+      const gutter = document.querySelector('[data-main-line-gutter]');
+      if (gutter) gutter.scrollTop = editor.scrollTop;
+    }
+  }, true);
+
+  document.addEventListener('pointerdown', (event) => {
+    const gutter = event.target.closest?.('[data-main-line-gutter], [data-lab-line-gutter]');
+    if (!gutter) return;
+    const editor = gutter.nextElementSibling?.matches?.('textarea') ? gutter.nextElementSibling : document.querySelector('[data-lab-code-editor]');
+    editor?.focus();
+  });
+
+  document.addEventListener('input', (event) => {
+    const labEditor = event.target.closest?.('[data-lab-code-editor]');
+    if (labEditor) {
+      const lessonId = location.hash.split('/')[2];
+      const lesson = lessonLibrary.find((item) => item.id === lessonId);
+      if (!lesson) return;
+      const state = getLessonEditorState(lesson);
+      lessonEditorDirty.add(lesson.id);
+      state[labActiveLanguage] = labEditor.value;
+      clearTimeout(lessonEditorTimers.get(lesson.id));
+      lessonEditorTimers.set(lesson.id, setTimeout(() => updateLabPreview(lesson.id), 300));
+      updateLabLineNumbers();
+      return;
+    }
+    if (!event.target.matches('#htmlCode, #cssCode, #jsCode')) return;
+    const editor = event.target;
+    editor.setAttribute('dir', 'ltr');
+    editor.style.direction = 'ltr';
+    editor.style.textAlign = 'left';
+    syncPlaygroundState();
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(updatePreview, 300);
+    updateMainEditorLineNumbers();
+  });
+
+  document.addEventListener('input', (event) => {
+    const editor = event.target.closest?.('[data-lesson-editor]');
+    if (!editor || editor.readOnly) return;
+    const lesson = lessonLibrary.find((item) => item.id === editor.dataset.lessonEditorId);
+    if (!lesson) return;
+    const state = getLessonEditorState(lesson);
+    lessonEditorDirty.add(lesson.id);
+    state[editor.dataset.lessonEditor] = editor.value;
+    clearTimeout(lessonEditorTimers.get(lesson.id));
+    lessonEditorTimers.set(lesson.id, setTimeout(() => updateLessonEditorPreview(lesson.id), 300));
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.target.matches('[data-lab-code-editor]') && event.key === 'Tab') {
+      event.preventDefault();
+      const editor = event.target;
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      editor.setRangeText('  ', start, end, 'end');
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    if (!event.target.matches('#htmlCode, #cssCode, #jsCode') || event.key !== 'Tab') return;
+    event.preventDefault();
+    const editor = event.target;
+    const start = editor.selectionStart;
+    const end = editor.selectionEnd;
+    editor.setRangeText('  ', start, end, 'end');
+    syncPlaygroundState();
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(updatePreview, 300);
   });
 
   function createFloatingParticles() {

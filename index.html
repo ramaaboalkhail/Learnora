@@ -86,16 +86,35 @@
         </section>
 
         <section class="page-view editor-view" id="editorView" aria-labelledby="editorTitle" hidden>
-          <div class="editor-heading"><div><span class="masterclass-badge"><span>✧</span> YOUR CREATIVE STUDIO</span><h1 id="editorTitle">Live Code <span>Playground</span></h1><p>Make something wonderful. Your preview updates as you type! 🌷</p></div><button class="button button-soft" id="resetEditor" type="button">↺ Reset example</button></div>
+          <div class="editor-heading"><div><span class="masterclass-badge"><span>✧</span> YOUR CREATIVE STUDIO</span><h1 id="editorTitle">Live Code <span>Playground</span></h1><p>Make something wonderful. Your preview updates as you type! 🌷</p></div></div>
           <div class="playground-card glass-card">
-            <div class="playground-toolbar"><div class="toolbar-dots"><i></i><i></i><i></i></div><span>Untitled with a little magic</span><button id="refreshPreview" class="refresh-button" type="button">↻ Run preview</button></div>
-            <div class="editor-grid">
-              <div class="code-editors">
-                <label class="editor-panel html-panel"><span class="editor-label"><b class="lang-dot html-dot"></b> HTML</span><textarea id="htmlCode" spellcheck="false" aria-label="HTML code"></textarea></label>
-                <label class="editor-panel css-panel"><span class="editor-label"><b class="lang-dot css-dot"></b> CSS</span><textarea id="cssCode" spellcheck="false" aria-label="CSS code"></textarea></label>
-                <label class="editor-panel js-panel"><span class="editor-label"><b class="lang-dot js-dot"></b> JavaScript</span><textarea id="jsCode" spellcheck="false" aria-label="JavaScript code"></textarea></label>
+            <div class="playground-toolbar">
+              <div class="playground-tabs" role="tablist">
+                <button type="button" class="playground-tab active" data-playground-tab="html">HTML</button>
+                <button type="button" class="playground-tab" data-playground-tab="css">CSS</button>
+                <button type="button" class="playground-tab" data-playground-tab="js">JavaScript</button>
               </div>
-              <div class="preview-panel"><div class="preview-label"><span><b class="lang-dot preview-dot"></b> LIVE PREVIEW</span><span class="preview-status"><i></i> Ready</span></div><iframe id="livePreview" title="Live code preview" sandbox="allow-scripts"></iframe><div class="preview-error" id="previewError" role="alert" hidden></div></div>
+              <div class="playground-actions">
+                <button id="playgroundFocus" class="refresh-button" type="button" aria-pressed="false">◉ Focus mode</button>
+                <button id="playgroundLayout" class="refresh-button" type="button">◫ Layout</button>
+                <button id="fontDecrease" class="refresh-button" type="button" aria-label="Decrease font size">A-</button>
+                <button id="fontIncrease" class="refresh-button" type="button" aria-label="Increase font size">A+</button>
+                <button id="refreshPreview" class="refresh-button" type="button">↻ Run preview</button>
+                <button id="resetEditor" class="refresh-button" type="button">↺ Reset example</button>
+                <button id="fullscreenEditor" class="refresh-button" type="button">⛶ Fullscreen</button>
+              </div>
+            </div>
+            <div class="editor-grid" id="playgroundEditorGrid">
+              <div class="code-editors">
+                <div class="code-editor-pane">
+                  <div class="editor-line-gutter" data-main-line-gutter aria-hidden="true">1</div>
+                  <textarea id="htmlCode" class="main-code-editor" data-playground-editor="html" dir="ltr" spellcheck="false" aria-label="HTML code"></textarea>
+                  <textarea id="cssCode" class="main-code-editor" data-playground-editor="css" dir="ltr" spellcheck="false" aria-label="CSS code" hidden></textarea>
+                  <textarea id="jsCode" class="main-code-editor" data-playground-editor="js" dir="ltr" spellcheck="false" aria-label="JavaScript code" hidden></textarea>
+                </div>
+              </div>
+              <div class="editor-divider" id="playgroundDivider" role="separator" aria-orientation="vertical" tabindex="0"></div>
+              <div class="preview-panel"><div class="preview-label"><span><b class="lang-dot preview-dot"></b> LIVE PREVIEW</span><span class="preview-status"><i></i> Ready</span></div><iframe id="livePreview" dir="ltr" title="Live code preview" sandbox="allow-scripts"></iframe><div class="preview-error" id="previewError" role="alert" hidden></div></div>
             </div>
           </div>
           <p class="editor-tip"><span>💡</span> Try changing the heading in the HTML panel or the colors in CSS. Have fun experimenting!</p>

@@ -101,6 +101,12 @@
 
   const lessons = [];
   const arabicContent = window.CODING_LESSONS_AR || [];
+  const lessonLevels = {
+    html: ['Beginner','Beginner','Beginner','Beginner','Beginner','Beginner','Intermediate','Intermediate'],
+    css: ['Beginner','Beginner','Beginner','Beginner','Intermediate','Intermediate','Intermediate','Intermediate','Intermediate','Advanced'],
+    javascript: ['Beginner','Beginner','Beginner','Intermediate','Intermediate','Intermediate','Intermediate','Intermediate','Intermediate','Intermediate','Advanced','Advanced'],
+    vue: ['Intermediate','Intermediate','Intermediate','Intermediate','Intermediate','Intermediate','Advanced','Advanced']
+  };
   const annotateArabicTerms = (paragraphs) => {
     const terms = [
       [/\bHTML\b/,'HTML (لغة ترميز النص التشعبي)'],[/\bCSS\b/,'CSS (أوراق الأنماط المتتالية)'],[/\bJavaScript\b/,'JavaScript (لغة جافاسكريبت)'],[/\bVue\b/,'Vue (إطار عمل)'],
@@ -124,6 +130,28 @@
     const arabic = arabicContent[lessons.length] || [];
     const explanationAr = annotateArabicTerms(arabic.slice(1,4));
     const examples = examplesByPath[path][index].map((code, exampleIndex) => ({ language, code, commentAr: `يوضح هذا المثال فكرة «${arabic[0] || title}» بطريقة عملية.` }));
+    const primaryExample = examplesByPath[path][index][0];
+    const htmlPieceCode = (() => {
+      if (path !== 'html') return null;
+      const bodyMatch = primaryExample.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+      if (bodyMatch) {
+        const body = bodyMatch[1].trim();
+        return body.replace(/<h1>[^<]*<\/h1>/i, '<h1>My Garden</h1>');
+      }
+      return primaryExample;
+    })();
+    const editorPieces = {
+      html: path === 'html' ? { code: htmlPieceCode, anchor: 'main' } : null,
+      css: path === 'css' ? { code: primaryExample, anchor: 'end' } : null,
+      js: path === 'javascript' ? { code: primaryExample, anchor: 'end' } : null,
+      vue: path === 'vue' ? { code: primaryExample, anchor: 'main' } : null
+    };
+    const level = lessonLevels[path][index];
+    const estimatedTime = level === 'Beginner'
+      ? (index % 4 === 3 ? '15 min' : '10 min')
+      : level === 'Intermediate'
+        ? (index % 3 === 0 ? '20 min' : '15 min')
+        : (index === items.length - 1 ? '25 min' : '20 min');
     lessons.push({
       id,
       path,
@@ -131,11 +159,12 @@
       pathName,
       title,
       titleAr: arabic[0] || title,
-      level: path === 'vue' ? 'Next step' : 'Beginner',
-      estimatedTime: index === items.length - 1 ? '15 min' : '10 min',
+      level,
+      estimatedTime,
       explanation: [idea,practice,`In this lesson, focus on one small idea: ${title.toLowerCase()}. Read the example, notice what each part contributes, and change one detail to see what happens.`,tryIt],
       explanationAr,
       examples,
+      editorPieces,
       keyPoints: points,
       keyPointsAr: arabic[4] || points,
       quiz: [
